@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/src/bootstrap.php';
+require __DIR__ . '/src/report.php';
+
+function base_url(string $p = ''): string {
+  $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+  return $dir . '/' . ltrim($p, '/');
+}
+
+$path = trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/');
+$dir = trim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+if ($dir !== '' && str_starts_with($path, $dir)) $path = trim(substr($path, strlen($dir)), '/');
+
+// ---------- área de cadastro ----------
+if ($path === '' || $path === 'admin') {
+  session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'cookie_secure' => !empty($_SERVER['HTTPS'])]);
+  $c = cfg(); $msg = null;
+  if (isset($_GET['logout'])) { $_SESSION = []; session_destroy(); header('Location: ' . base_url('admin')); exit; }
+  if (empty($_SESSION['admin'])) {
+    if (($_POST['action'] ?? '') === 'login') {
+      csrf_check();
+      $ok = hash_equals((string)$c['admin_user'], (string)($_POST['user'] ?? '')) && $c['admin_pass_hash'] !== '' && password_verify((string)($_POST['pass'] ?? ''), $c['admin_pass_hash']);
+      if ($ok) { session_regenerate_id(true); $_SESSION['admin'] = 1; header('Location: ' . base_url('admin')); exit; }
+      sleep(1); $msg = '!Usuário ou senha incorretos.';
+    }
+    $mode = 'login'; $clients = []; $edit = null;
+    require __DIR__ . '/views/admin.php'; exit;
+  }
+  if (($_POST['action'] ?? '') === 'save') {
+    csrf_check();
+    $name = trim((string)$_POST['name']); $slug = slugify(trim((string)($_POST['slug'] ?? '')) ?: $name);
+    $f = [
+      'name' => $name, 'slug' => $slug, 'fb_account_id' => trim((string)$_POST['fb_account_id']),
+      'ig_account_id' => trim((string)($_POST['ig_account_id'] ?? '')) ?: null, 'ig_username' => ltrim(trim((string)($_POST['ig_username'] ?? '')), '@') ?: null,
+      'currency' => in_array($_POST['currency'] ?? '', ['BRL', 'EUR', 'USD'], true) ? $_POST['currency'] : 'BRL',
+      'color_primary' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_primary'] ?? '') ? $_POST['color_primary'] : '#0a1464',
+      'color_accent' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_accent'] ?? '') ? $_POST['color_accent'] : '#f6bd2a',
+      'start_month' => preg_match('/^\d{4}-\d{2}$/', $_POST['start_month'] ?? '') ? $_POST['start_month'] : null,
+      'active' => ($_POST['active'] ?? '1') === '1' ? 1 : 0,
+    ];
+    if ($name === '' || $slug === '' || in_array($slug, ['admin'], true) || $f['fb_account_id'] === '') $msg = '!Preencha o nome e o ID da conta de anúncios.';
+    else {
+      $id = (int)($_POST['id'] ?? 0);
+      $dup = q1('SELECT id FROM clients WHERE slug = ? AND id <> ?', [$slug, $id]);
+      if ($dup) $msg = '!Já existe um cliente com esse endereço de link.';
+      elseif ($id) { $f['id'] = $id; q('UPDATE clients SET name=:name, slug=:slug, fb_account_id=:fb_account_id, ig_account_id=:ig_account_id, ig_username=:ig_username, currency=:currency, color_primary=:color_primary, color_accent=:color_accent, start_month=:start_month, active=:active WHERE id=:id', $f); $msg = 'Cliente atualizado.'; }
+      else { q('INSERT INTO clients (name, slug, fb_account_id, ig_account_id, ig_username, currency, color_primary, color_accent, start_month, active) VALUES (:name,:slug,:fb_account_id,:ig_account_id,:ig_username,:currency,:color_primary,:color_accent,:start_month,:active)', $f); $msg = 'Cliente cadastrado. O link já está na lista.'; }
+    }
+  }
+  $mode = 'list';
+  $clients = q('SELECT * FROM clients ORDER BY name');
+  $edit = isset($_GET['edit']) ? q1('SELECT * FROM clients WHERE id = ?', [(int)$_GET['edit']]) : null;
+  require __DIR__ . '/views/admin.php'; exit;
+}
+
+// ---------- painel do cliente ----------
+if (!preg_match('/^[a-z0-9-]+$/', $path)) { http_response_code(404); exit('Página não encontrada.'); }
+$client = q1('SELECT * FROM clients WHERE slug = ? AND active = 1', [$path]);
+if (!$client) { http_response_code(404); exit('Página não encontrada.'); }
+$R = build_report($client);
+$agency = cfg()['agency'] ?? '';
+header('Cache-Control: private, max-age=300');
+require __DIR__ . '/views/dashboard.php';

@@ -1,0 +1,42 @@
+<?php
+declare(strict_types=1);
+
+function cfg(): array {
+  static $c = null;
+  if ($c === null) {
+    $f = __DIR__ . '/../config.php';
+    if (!is_file($f)) { http_response_code(500); exit('Falta o arquivo config.php no servidor. Copie config.sample.php e preencha.'); }
+    $c = require $f;
+  }
+  return $c;
+}
+
+function db(): PDO {
+  static $pdo = null;
+  if ($pdo === null) {
+    $c = cfg();
+    $pdo = new PDO($c['db_dsn'], $c['db_user'] ?? null, $c['db_pass'] ?? null, [
+      PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+      PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+  }
+  return $pdo;
+}
+
+function q(string $sql, array $p = []): array { $s = db()->prepare($sql); $s->execute($p); return $s->fetchAll(); }
+function q1(string $sql, array $p = []): ?array { $r = q($sql, $p); return $r[0] ?? null; }
+function h($s): string { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+
+function slugify(string $s): string {
+  $s = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $s) ?: $s;
+  $s = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $s));
+  return trim($s, '-');
+}
+
+function csrf_token(): string {
+  if (empty($_SESSION['csrf'])) $_SESSION['csrf'] = bin2hex(random_bytes(16));
+  return $_SESSION['csrf'];
+}
+function csrf_check(): void {
+  if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(400); exit('Sessão expirada. Volte e tente de novo.'); }
+}
