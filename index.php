@@ -41,6 +41,12 @@ if ($path === '' || $path === 'admin' || $path === 'admin/step') {
     $mode = 'login'; $clients = []; $edit = null;
     require __DIR__ . '/views/admin.php'; exit;
   }
+  if (isset($_GET['diag'])) {
+    header('Content-Type: text/plain; charset=utf-8');
+    foreach (q("SELECT k, v FROM settings WHERE k LIKE 'diag\\_%' OR k LIKE 'owner\\_%' OR k = 'accounts_at'") as $x) echo $x['k'], ' = ', mb_substr((string)$x['v'], 0, 600), "\n";
+    foreach (q('SELECT * FROM stract_fb_accounts WHERE account_id IN (SELECT fb_account_id FROM clients)') as $x) echo 'fb: ', json_encode($x), "\n";
+    exit;
+  }
   if ($path === 'admin/step') {
     csrf_check();
     header('Content-Type: application/json; charset=utf-8');

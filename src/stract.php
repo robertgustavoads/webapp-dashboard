@@ -48,7 +48,8 @@ function stract_extract(array $payload): array {
     if ($o !== '' && $acc !== '') q('REPLACE INTO settings (k, v) VALUES (?, ?)', ['owner_' . $acc, $o]);
     return stract_pages($r);
   }
-  throw $last ?? new StractError('Nenhum perfil do Stract tem acesso a esta conta.');
+  $tried = implode(', ', array_filter($owners)) ?: 'nenhum';
+  throw new StractError(($last ? $last->getMessage() : 'Nenhum perfil do Stract tem acesso a esta conta.') . ' [perfis tentados: ' . $tried . ']');
 }
 function stract_pages(array $r): array {
   $d = $r['data'] ?? [];
@@ -74,6 +75,7 @@ function stract_refresh_accounts(bool $force = false): void {
     try {
       $r = stract_req('GET', '/platforms/' . $slug . '?accounts_limit=1000&fields_limit=1', null, 60);
       $acc = $r['data']['accounts'] ?? $r['accounts'] ?? [];
+      q('REPLACE INTO settings (k, v) VALUES (?, ?)', ['diag_' . $slug, json_encode(['keys' => array_keys($r['data'] ?? $r), 'acc0' => $acc[0] ?? null, 'owners' => $r['data']['owners'] ?? null], JSON_UNESCAPED_UNICODE)]);
       if (!$acc) continue;
       $all = array_values(array_filter(array_map(fn($o) => (string)($o['id'] ?? $o['value'] ?? ''), $r['data']['owners'] ?? $r['owners'] ?? [])));
       $ownerOf = function ($a) use ($all) {
