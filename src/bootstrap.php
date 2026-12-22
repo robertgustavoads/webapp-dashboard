@@ -42,11 +42,23 @@ function csrf_check(): void {
 }
 
 // Cria as tabelas na primeira execução (lê sql/schema.sql)
-function ensure_schema(): void {
-  try { db()->query('SELECT 1 FROM stract_fb_accounts LIMIT 1'); return; } catch (Throwable $e) {}
-  $sql = (string)file_get_contents(__DIR__ . '/../sql/schema.sql');
-  $sql = preg_replace('/--[^\n]*/', '', $sql);
+function run_sql_file(string $f): void {
+  $sql = preg_replace('/--[^\n]*/', '', (string)file_get_contents($f));
   foreach (array_filter(array_map('trim', explode(';', $sql))) as $st) db()->exec($st);
+}
+function ensure_schema(): void {
+  $fresh = false;
+  try { db()->query('SELECT 1 FROM stract_fb_accounts LIMIT 1'); } catch (Throwable $e) { run_sql_file(__DIR__ . '/../sql/schema.sql'); $fresh = true; }
+  // atualizações do banco, uma vez cada
+  $v = (int)(q1("SELECT v FROM settings WHERE k = 'schema_v'")['v'] ?? 0);
+  if ($v < 2) {
+    if (!$fresh) {
+      try { db()->exec('ALTER TABLE clients ADD COLUMN stract_key VARCHAR(60) NULL'); } catch (Throwable $e) {}
+      try { db()->exec('ALTER TABLE ig_followers_country MODIFY country VARCHAR(80) NOT NULL'); } catch (Throwable $e) {}
+    }
+    run_sql_file(__DIR__ . '/../sql/seed_ig_history.sql');
+    q("REPLACE INTO settings (k, v) VALUES ('schema_v', '2')");
+  }
 }
 
 // Listas de contas do Stract (vazias até a extração de contas rodar)

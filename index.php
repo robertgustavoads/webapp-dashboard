@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/src/bootstrap.php';
 require __DIR__ . '/src/report.php';
+require __DIR__ . '/src/sync.php';
 
 function base_url(string $p = ''): string {
   $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
@@ -74,6 +75,8 @@ if ($path === '' || $path === 'admin') {
 if (!preg_match('/^[a-z0-9-]+$/', $path)) { http_response_code(404); exit('Página não encontrada.'); }
 $client = q1('SELECT * FROM clients WHERE slug = ? AND active = 1', [$path]);
 if (!$client) { http_response_code(404); exit('Página não encontrada.'); }
+ensure_schema();
+sync_client($client, isset($_GET['atualizar']));
 $R = build_report($client);
 $agency = cfg()['agency'] ?? '';
 header('Cache-Control: private, max-age=300');

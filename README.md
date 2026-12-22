@@ -22,23 +22,26 @@ lendo os dados que o Stract grava num banco MySQL.
 
 ## Dados do Stract
 
-Para cada cliente, crie extrações agendadas (diárias) com destino ao banco, gravando nas tabelas de `sql/schema.sql`:
+Cada cliente tem um conjunto de extrações no Stract com destino ao banco **Banco de Dados APP**, gravando em tabelas `st_<chave>_<tipo>`
+(a chave é o endereço do link com `_` no lugar de `-`, ou a primeira palavra dele; ex.: `st_arrendamento_fb_daily`).
+Ao abrir o painel, `src/sync.php` copia essas tabelas para as tabelas do app (no máximo a cada 15 minutos; `?atualizar` força).
 
-| Tabela | Conector | Quebra | Período sugerido |
-|---|---|---|---|
-| `fb_daily` | Meta Ads | dia × campanha × anúncio | últimos 7 dias (atualiza) |
-| `fb_monthly_account` | Meta Ads | mês | mês atual e anterior |
-| `fb_monthly_campaign` | Meta Ads | mês × campanha | mês atual e anterior |
-| `fb_monthly_ad` | Meta Ads | mês × campanha × anúncio | mês atual e anterior |
-| `fb_monthly_age_gender` | Meta Ads | mês × idade × gênero | mês atual e anterior |
-| `fb_monthly_placement` | Meta Ads | mês × plataforma × posicionamento | mês atual e anterior |
-| `ig_monthly` | Instagram | mês | mês atual e anterior |
-| `ig_media` | Instagram | post | últimos 60 dias |
-| `ig_followers_*`, `ig_profile` | Instagram | foto do dia | ontem |
-| `stract_fb_accounts` | Meta Ads | todas as contas: ID e nome | ontem |
-| `stract_ig_accounts` | Instagram | todas as contas: ID e @ | ontem |
+| Tabela do Stract | Conector | Quebra | Período | Modo |
+|---|---|---|---|---|
+| `st_<chave>_fb_daily` | Meta Ads | dia × campanha × anúncio | últimos 180 dias | substituir |
+| `st_<chave>_fb_m_account` | Meta Ads | mês (Year Month) | últimos 6 meses + atual | substituir |
+| `st_<chave>_fb_m_campaign` | Meta Ads | mês × campanha | últimos 6 meses + atual | substituir |
+| `st_<chave>_fb_m_ad` | Meta Ads | mês × campanha × anúncio | últimos 6 meses + atual | substituir |
+| `st_<chave>_fb_m_age_gender` | Meta Ads | mês × idade × gênero | últimos 6 meses + atual | substituir |
+| `st_<chave>_fb_m_placement` | Meta Ads | mês × plataforma × posição | últimos 6 meses + atual | substituir |
+| `st_<chave>_ig_month` | Instagram | data da extração | este mês | acrescentar |
+| `st_<chave>_ig_engaged` | Instagram | data da extração (contas engajadas sozinha) | este mês | acrescentar |
+| `st_<chave>_ig_follows` | Instagram | data da extração × follow_type | este mês | acrescentar |
+| `st_<chave>_ig_media` | Instagram | post | últimos 180 dias | substituir |
+| `st_<chave>_ig_age_gender`, `_ig_city`, `_ig_country`, `_ig_profile` | Instagram | foto do dia | último dia | substituir |
 
-O alcance é único por período, por isso vem das tabelas mensais e não da soma dos dias.
-Se o Stract gravar com nomes de colunas diferentes, crie VIEWs com os nomes acima.
+O Instagram não entrega alcance de mais de 30 dias nem por dia, por isso o mês vem da extração "este mês" gravada todo dia
+(vale a leitura mais recente de cada mês, que cobre do dia 1 até a véspera). O alcance do Meta também é único por período,
+por isso vem das tabelas mensais e não da soma dos dias.
 
 As tabelas `stract_fb_accounts` e `stract_ig_accounts` alimentam o cadastro: você digita o nome da conta ou o @ e o app encontra os IDs.

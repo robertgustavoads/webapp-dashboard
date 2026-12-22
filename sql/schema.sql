@@ -1,7 +1,6 @@
 -- Estrutura do banco do painel (MySQL 5.7+ / MariaDB 10.3+)
 -- As tabelas fb_* e ig_* recebem os dados das extrações do Stract.
--- Se o Stract criar as tabelas com outros nomes de coluna, ajuste o mapa em config.php
--- ou crie VIEWs com estes nomes apontando para as tabelas do Stract.
+-- O Stract grava em st_<chave>_<tipo>; src/sync.php copia para estas tabelas.
 
 CREATE TABLE IF NOT EXISTS clients (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -14,6 +13,7 @@ CREATE TABLE IF NOT EXISTS clients (
   color_primary CHAR(7) NOT NULL DEFAULT '#0a1464',
   color_accent CHAR(7) NOT NULL DEFAULT '#f6bd2a',
   start_month CHAR(7) NULL,                    -- primeiro mês do painel, ex.: 2026-08 (vazio = últimos 5 meses)
+  stract_key VARCHAR(60) NULL,                 -- prefixo das tabelas do Stract: st_<chave>_fb_daily (vazio = endereço do link)
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4;
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS ig_followers_age_gender (
   ig_account_id VARCHAR(40) NOT NULL, age VARCHAR(16) NOT NULL, gender VARCHAR(4) NOT NULL, followers INT DEFAULT 0
 ) DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS ig_followers_country (
-  ig_account_id VARCHAR(40) NOT NULL, country VARCHAR(8) NOT NULL, followers INT DEFAULT 0
+  ig_account_id VARCHAR(40) NOT NULL, country VARCHAR(80) NOT NULL, followers INT DEFAULT 0
 ) DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS ig_followers_city (
   ig_account_id VARCHAR(40) NOT NULL, city VARCHAR(120) NOT NULL, followers INT DEFAULT 0
