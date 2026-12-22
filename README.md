@@ -12,8 +12,7 @@ lendo os dados que o Stract grava num banco MySQL.
    Abra o phpMyAdmin e importe `sql/schema.sql`.
 2. **Acesso remoto**: no cPanel → MySQL remoto, libere os IPs do Stract (ou `%`, se o Stract não informar IPs fixos).
 3. **Configuração**: na pasta do subdomínio, copie `config.sample.php` para `config.php` e preencha
-   banco, usuário, senha e o hash da senha do admin
-   (`php -r "echo password_hash('SUA_SENHA', PASSWORD_DEFAULT);"`).
+   banco, usuário e senha do banco. A senha do admin é criada no primeiro acesso a `/admin`.
    O `config.php` fica só no servidor; ele não vai para o GitHub.
 4. **Publicação automática**: no GitHub → Settings → Secrets and variables → Actions, crie:
    - `FTP_SERVER` (ex.: ftp.devbus.com.br)

@@ -104,3 +104,8 @@ CREATE TABLE IF NOT EXISTS ig_followers_city (
 CREATE TABLE IF NOT EXISTS ig_profile (
   ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, followers_count INT DEFAULT 0, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4;
+
+-- Configurações do app (senha do admin criada no primeiro acesso)
+CREATE TABLE IF NOT EXISTS settings (
+  k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL
+) DEFAULT CHARSET=utf8mb4;

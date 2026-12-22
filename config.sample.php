@@ -7,10 +7,8 @@ return [
   'db_user' => 'USUARIO_DO_BANCO',
   'db_pass' => 'SENHA_DO_BANCO',
 
-  // Login da área de cadastro (/admin).
-  // Gere o hash com: php -r "echo password_hash('SUA_SENHA', PASSWORD_DEFAULT);"
+  // Login da área de cadastro (/admin). A senha é criada no primeiro acesso a /admin.
   'admin_user' => 'admin',
-  'admin_pass_hash' => '',
 
   // Nome da agência no rodapé dos painéis
   'agency' => 'Bus Digital',

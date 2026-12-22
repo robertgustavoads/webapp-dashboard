@@ -21,11 +21,21 @@ button,.btn{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 1
 code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
 .full{grid-column:1/-1}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 </style></head><body>
-<header><span><b>Painel de clientes</b> · cadastro</span><?php if ($mode !== 'login'): ?><a href="<?= h(base_url('admin?logout=1')) ?>">Sair</a><?php endif; ?></header>
+<header><span><b>Painel de clientes</b> · cadastro</span><?php if ($mode === 'list'): ?><a href="<?= h(base_url('admin?logout=1')) ?>">Sair</a><?php endif; ?></header>
 <main>
 <?php if ($msg): ?><div class="msg<?= str_starts_with($msg, '!') ? ' err' : '' ?>"><?= h(ltrim($msg, '!')) ?></div><?php endif; ?>
 
-<?php if ($mode === 'login'): ?>
+<?php if ($mode === 'setup'): ?>
+ <h1>Primeiro acesso: crie a senha do admin</h1>
+ <form class="card" method="post" style="max-width:480px;grid-template-columns:1fr">
+  <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">
+  <p style="margin:0">O usuário de login é <b><?= h(cfg()['admin_user'] ?? 'admin') ?></b>.</p>
+  <label>Nova senha <small>mínimo de 8 caracteres</small><input name="pass" type="password" autocomplete="new-password" required></label>
+  <label>Repita a senha<input name="pass2" type="password" autocomplete="new-password" required></label>
+  <div><button name="action" value="setup">Salvar e entrar</button></div>
+ </form>
+
+<?php elseif ($mode === 'login'): ?>
  <h1>Entrar</h1>
  <form class="card" method="post" style="max-width:480px;grid-template-columns:1fr">
   <input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>">

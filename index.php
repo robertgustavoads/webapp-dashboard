@@ -17,10 +17,23 @@ if ($path === '' || $path === 'admin') {
   session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'cookie_secure' => !empty($_SERVER['HTTPS'])]);
   $c = cfg(); $msg = null;
   if (isset($_GET['logout'])) { $_SESSION = []; session_destroy(); header('Location: ' . base_url('admin')); exit; }
+  $hash = (string)($c['admin_pass_hash'] ?? '');
+  if ($hash === '') $hash = (string)(q1("SELECT v FROM settings WHERE k = 'admin_pass_hash'")['v'] ?? '');
+  if (empty($_SESSION['admin']) && $hash === '') {
+    // primeiro acesso: cria a senha do admin
+    if (($_POST['action'] ?? '') === 'setup') {
+      csrf_check();
+      $p1 = (string)($_POST['pass'] ?? ''); $p2 = (string)($_POST['pass2'] ?? '');
+      if (strlen($p1) < 8 || $p1 !== $p2) $msg = '!A senha precisa ter 8 caracteres ou mais, igual nos dois campos.';
+      else { q("INSERT INTO settings (k, v) VALUES ('admin_pass_hash', ?)", [password_hash($p1, PASSWORD_DEFAULT)]); session_regenerate_id(true); $_SESSION['admin'] = 1; header('Location: ' . base_url('admin')); exit; }
+    }
+    $mode = 'setup'; $clients = []; $edit = null;
+    require __DIR__ . '/views/admin.php'; exit;
+  }
   if (empty($_SESSION['admin'])) {
     if (($_POST['action'] ?? '') === 'login') {
       csrf_check();
-      $ok = hash_equals((string)$c['admin_user'], (string)($_POST['user'] ?? '')) && $c['admin_pass_hash'] !== '' && password_verify((string)($_POST['pass'] ?? ''), $c['admin_pass_hash']);
+      $ok = hash_equals((string)($c['admin_user'] ?? 'admin'), (string)($_POST['user'] ?? '')) && password_verify((string)($_POST['pass'] ?? ''), $hash);
       if ($ok) { session_regenerate_id(true); $_SESSION['admin'] = 1; header('Location: ' . base_url('admin')); exit; }
       sleep(1); $msg = '!Usuário ou senha incorretos.';
     }
