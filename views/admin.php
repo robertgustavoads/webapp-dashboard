@@ -110,6 +110,7 @@ code{background:#1a1a1a;border:1px solid var(--line);padding:1px 6px;border-radi
   <label>Cor principal<input type="color" name="color_primary" value="<?= h($edit['color_primary'] ?? '#0b0b0b') ?>"></label>
   <label>Cor de destaque<input type="color" name="color_accent" value="<?= h($edit['color_accent'] ?? '#e59601') ?>"></label>
   <label>Primeiro mês do painel <small>vazio = últimos 5 meses</small><input type="month" name="start_month" value="<?= h($edit['start_month'] ?? '') ?>"></label>
+  <label>Foco do painel <small>vazio = automático pelas campanhas</small><select name="focus"><?php foreach (['' => 'Automático', 'whatsapp' => 'Conversas no WhatsApp', 'instagram' => 'Instagram e seguidores', 'balanced' => 'Equilibrado'] as $k => $v): ?><option value="<?= $k ?>"<?= ($edit['focus'] ?? '') === $k ? ' selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select></label>
   <label>Situação<select name="active"><option value="1"<?= ($edit['active'] ?? 1) ? ' selected' : '' ?>>Ativo</option><option value="0"<?= isset($edit['active']) && !$edit['active'] ? ' selected' : '' ?>>Inativo (link desligado)</option></select></label>
   <div class="full row"><button name="action" value="save"><?= $edit ? 'Salvar alterações' : 'Cadastrar e gerar link' ?></button><?php if ($edit): ?><a class="btn sec" href="<?= h(base_url('admin')) ?>">Cancelar</a><?php endif; ?></div>
  </form>

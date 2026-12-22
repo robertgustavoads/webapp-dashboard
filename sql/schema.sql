@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS clients (
   color_primary CHAR(7) NOT NULL DEFAULT '#0a1464',
   color_accent CHAR(7) NOT NULL DEFAULT '#f6bd2a',
   start_month CHAR(7) NULL,                    -- primeiro mês do painel, ex.: 2026-08 (vazio = últimos 5 meses)
+  focus VARCHAR(20) NULL,                      -- whatsapp, instagram, balanced (vazio = automático pelas campanhas)
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4;

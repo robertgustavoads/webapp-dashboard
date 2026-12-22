@@ -138,5 +138,28 @@ function build_report(array $c): array {
     $CO = array_map(fn($x) => [$x['country'], (int)$x['followers']], q('SELECT country, followers FROM ig_followers_country WHERE ig_account_id = ? ORDER BY followers DESC LIMIT 5', [$ig]));
     $NOW = (int)(q1('SELECT followers_count FROM ig_profile WHERE ig_account_id = ?', [$ig])['followers_count'] ?? 0);
   }
-  return ['KEYS' => $months, 'M' => $M, 'S' => $S, 'F' => $F, 'CT' => $CT, 'CO' => $CO, 'NOW' => $NOW, 'LAST' => $lastDay, 'IG' => (bool)$ig];
+  // Dados diários por anúncio para o filtro de datas (inclui até 3 meses antes do painel, para comparar com o período anterior)
+  $from = date('Y-m-01', strtotime($first . ' -3 months'));
+  $CI = []; $CAMPS = []; $AI = []; $ADS = []; $DAY = []; $wppSpend = 0.0; $allSpend = 0.0; $campConv = [];
+  $drows = q('SELECT * FROM fb_daily WHERE account_id = ? AND date >= ? AND date <= ? ORDER BY date', [$acc, $from, $lastDay]);
+  foreach ($drows as $r) { $k = (string)($r['campaign_id'] ?: $r['campaign_name']); $campConv[$k] = ($campConv[$k] ?? 0) + (int)$r['conversations']; }
+  foreach ($drows as $r) {
+    $ck = (string)($r['campaign_id'] ?: $r['campaign_name']);
+    if (!isset($CI[$ck])) { $CI[$ck] = count($CAMPS); $CAMPS[] = [(string)$r['campaign_name'], camp_type((string)$r['campaign_name'], $r['objective'], $campConv[$ck])]; }
+    $ci = $CI[$ck];
+    $ak = $ck . '|' . $r['ad_name'];
+    if (!isset($AI[$ak])) { $AI[$ak] = count($ADS); $ADS[] = [(string)$r['ad_name'], $ci, '']; }
+    $ai = $AI[$ak];
+    if ($r['permalink'] && !$ADS[$ai][2]) $ADS[$ai][2] = (string)$r['permalink'];
+    $sp = round((float)$r['spend'], 2);
+    if ((string)$r['date'] >= $first) { $allSpend += $sp; if ($CAMPS[$ci][1] === 'WPP') $wppSpend += $sp; }
+    $DAY[] = [substr((string)$r['date'], 0, 10), $ci, $ai, $sp, (int)$r['impressions'], (int)$r['post_engagement'], (int)$r['reactions'], (int)$r['comments'],
+      (int)$r['saves'], (int)$r['shares'], (int)$r['video_views'], (int)$r['thruplay'], (int)$r['link_clicks'], (int)$r['profile_visits'], (int)$r['conversations']];
+  }
+  $focus = (string)($c['focus'] ?? '');
+  if (!in_array($focus, ['whatsapp', 'instagram', 'balanced'], true)) $focus = ($allSpend > 0 && $wppSpend / $allSpend >= 0.5) ? 'whatsapp' : ($ig ? 'instagram' : 'balanced');
+  $MR = []; foreach ($months as $m) $MR[$m] = (int)(q1('SELECT reach FROM fb_monthly_account WHERE account_id = ? AND month = ?', [$acc, $m])['reach'] ?? 0);
+
+  return ['KEYS' => $months, 'M' => $M, 'S' => $S, 'F' => $F, 'CT' => $CT, 'CO' => $CO, 'NOW' => $NOW, 'LAST' => $lastDay, 'IG' => (bool)$ig,
+    'FIRST' => $first, 'FROM' => $from, 'DAY' => $DAY, 'CAMPS' => $CAMPS, 'ADS' => $ADS, 'FOCUS' => $focus, 'MREACH' => $MR];
 }

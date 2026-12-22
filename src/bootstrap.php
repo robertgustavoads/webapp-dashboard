@@ -75,6 +75,10 @@ function ensure_schema(): void {
       try { db()->exec("UPDATE IGNORE $t SET account_id = REPLACE(account_id, ' ', '') WHERE account_id LIKE '% %'"); } catch (Throwable $e) {}
     q("REPLACE INTO settings (k, v) VALUES ('schema_v', '5')");
   }
+  if ($v < 6) {
+    try { db()->exec("ALTER TABLE clients ADD COLUMN focus VARCHAR(20) NULL"); } catch (Throwable $e) {}
+    q("REPLACE INTO settings (k, v) VALUES ('schema_v', '6')");
+  }
 }
 
 // Listas de contas do Stract (vazias até a extração de contas rodar)
