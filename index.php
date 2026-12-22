@@ -108,5 +108,5 @@ $client = q1('SELECT * FROM clients WHERE slug = ? AND active = 1', [$path]);
 if (!$client) { http_response_code(404); exit('Página não encontrada.'); }
 $R = build_report($client);
 $agency = cfg()['agency'] ?? '';
-header('Cache-Control: private, max-age=300');
+header('Cache-Control: no-store');
 require __DIR__ . '/views/dashboard.php';
