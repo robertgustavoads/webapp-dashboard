@@ -43,8 +43,26 @@ function csrf_check(): void {
 
 // Cria as tabelas na primeira execução (lê sql/schema.sql)
 function ensure_schema(): void {
-  try { db()->query('SELECT 1 FROM settings LIMIT 1'); return; } catch (Throwable $e) {}
+  try { db()->query('SELECT 1 FROM stract_fb_accounts LIMIT 1'); return; } catch (Throwable $e) {}
   $sql = (string)file_get_contents(__DIR__ . '/../sql/schema.sql');
   $sql = preg_replace('/--[^\n]*/', '', $sql);
   foreach (array_filter(array_map('trim', explode(';', $sql))) as $st) db()->exec($st);
+}
+
+// Listas de contas do Stract (vazias até a extração de contas rodar)
+function stract_lists(): array {
+  try {
+    return [q('SELECT account_id, name FROM stract_fb_accounts ORDER BY name'), q('SELECT ig_account_id, username FROM stract_ig_accounts ORDER BY username')];
+  } catch (Throwable $e) { return [[], []]; }
+}
+function ig_id_from_username(string $u): ?string {
+  try { $r = q1('SELECT ig_account_id FROM stract_ig_accounts WHERE LOWER(username) = LOWER(?)', [ltrim($u, '@')]); return $r['ig_account_id'] ?? null; }
+  catch (Throwable $e) { return null; }
+}
+function fb_id_from_input(string $v): string {
+  $v = trim($v);
+  if ($v === '' || preg_match('/^act_\d+$/', $v)) return $v;
+  if (preg_match('/^\d+$/', $v)) return 'act_' . $v;
+  try { $r = q1('SELECT account_id FROM stract_fb_accounts WHERE LOWER(name) = LOWER(?)', [$v]); return $r['account_id'] ?? $v; }
+  catch (Throwable $e) { return $v; }
 }

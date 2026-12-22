@@ -35,6 +35,10 @@ Para cada cliente, crie extrações agendadas (diárias) com destino ao banco, g
 | `ig_monthly` | Instagram | mês | mês atual e anterior |
 | `ig_media` | Instagram | post | últimos 60 dias |
 | `ig_followers_*`, `ig_profile` | Instagram | foto do dia | ontem |
+| `stract_fb_accounts` | Meta Ads | todas as contas: ID e nome | ontem |
+| `stract_ig_accounts` | Instagram | todas as contas: ID e @ | ontem |
 
 O alcance é único por período, por isso vem das tabelas mensais e não da soma dos dias.
 Se o Stract gravar com nomes de colunas diferentes, crie VIEWs com os nomes acima.
+
+As tabelas `stract_fb_accounts` e `stract_ig_accounts` alimentam o cadastro: você digita o nome da conta ou o @ e o app encontra os IDs.

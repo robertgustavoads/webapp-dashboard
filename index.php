@@ -44,7 +44,7 @@ if ($path === '' || $path === 'admin') {
     csrf_check();
     $name = trim((string)$_POST['name']); $slug = slugify(trim((string)($_POST['slug'] ?? '')) ?: $name);
     $f = [
-      'name' => $name, 'slug' => $slug, 'fb_account_id' => trim((string)$_POST['fb_account_id']),
+      'name' => $name, 'slug' => $slug, 'fb_account_id' => fb_id_from_input((string)$_POST['fb_account_id']),
       'ig_account_id' => trim((string)($_POST['ig_account_id'] ?? '')) ?: null, 'ig_username' => ltrim(trim((string)($_POST['ig_username'] ?? '')), '@') ?: null,
       'currency' => in_array($_POST['currency'] ?? '', ['BRL', 'EUR', 'USD'], true) ? $_POST['currency'] : 'BRL',
       'color_primary' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_primary'] ?? '') ? $_POST['color_primary'] : '#0b0b0b',
@@ -52,16 +52,19 @@ if ($path === '' || $path === 'admin') {
       'start_month' => preg_match('/^\d{4}-\d{2}$/', $_POST['start_month'] ?? '') ? $_POST['start_month'] : null,
       'active' => ($_POST['active'] ?? '1') === '1' ? 1 : 0,
     ];
+    if (!$f['ig_account_id'] && $f['ig_username']) $f['ig_account_id'] = ig_id_from_username($f['ig_username']);
+    $igMissing = $f['ig_username'] && !$f['ig_account_id'];
     if ($name === '' || $slug === '' || in_array($slug, ['admin'], true) || $f['fb_account_id'] === '') $msg = '!Preencha o nome e o ID da conta de anúncios.';
     else {
       $id = (int)($_POST['id'] ?? 0);
       $dup = q1('SELECT id FROM clients WHERE slug = ? AND id <> ?', [$slug, $id]);
       if ($dup) $msg = '!Já existe um cliente com esse endereço de link.';
-      elseif ($id) { $f['id'] = $id; q('UPDATE clients SET name=:name, slug=:slug, fb_account_id=:fb_account_id, ig_account_id=:ig_account_id, ig_username=:ig_username, currency=:currency, color_primary=:color_primary, color_accent=:color_accent, start_month=:start_month, active=:active WHERE id=:id', $f); $msg = 'Cliente atualizado.'; }
-      else { q('INSERT INTO clients (name, slug, fb_account_id, ig_account_id, ig_username, currency, color_primary, color_accent, start_month, active) VALUES (:name,:slug,:fb_account_id,:ig_account_id,:ig_username,:currency,:color_primary,:color_accent,:start_month,:active)', $f); $msg = 'Cliente cadastrado. O link já está na lista.'; }
+      elseif ($id) { $f['id'] = $id; q('UPDATE clients SET name=:name, slug=:slug, fb_account_id=:fb_account_id, ig_account_id=:ig_account_id, ig_username=:ig_username, currency=:currency, color_primary=:color_primary, color_accent=:color_accent, start_month=:start_month, active=:active WHERE id=:id', $f); $msg = 'Cliente atualizado.' . ($igMissing ? ' Não achei o @ na lista do Stract; confira se o perfil está conectado lá.' : ''); }
+      else { q('INSERT INTO clients (name, slug, fb_account_id, ig_account_id, ig_username, currency, color_primary, color_accent, start_month, active) VALUES (:name,:slug,:fb_account_id,:ig_account_id,:ig_username,:currency,:color_primary,:color_accent,:start_month,:active)', $f); $msg = 'Cliente cadastrado. O link já está na lista.' . ($igMissing ? ' Não achei o @ na lista do Stract; confira se o perfil está conectado lá.' : ''); }
     }
   }
   $mode = 'list';
+  [$fbList, $igList] = stract_lists();
   $clients = q('SELECT * FROM clients ORDER BY name');
   $edit = isset($_GET['edit']) ? q1('SELECT * FROM clients WHERE id = ?', [(int)$_GET['edit']]) : null;
   require __DIR__ . '/views/admin.php'; exit;

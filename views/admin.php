@@ -77,15 +77,17 @@ code{background:#1a1a1a;border:1px solid var(--line);padding:1px 6px;border-radi
   <input type="hidden" name="id" value="<?= h($edit['id'] ?? '') ?>">
   <label>Nome do cliente<input name="name" required value="<?= h($edit['name'] ?? '') ?>" placeholder="Arrendamento Portugal"></label>
   <label>Endereço do link <small>vazio = gerado pelo nome</small><input name="slug" value="<?= h($edit['slug'] ?? '') ?>" placeholder="arrendamento-portugal"></label>
-  <label>ID da conta de anúncios <small>como aparece no Stract, ex.: act_1532762430813454</small><input name="fb_account_id" required value="<?= h($edit['fb_account_id'] ?? '') ?>"></label>
+  <label>Conta de anúncios <small>nome como está no Stract ou o ID (act_…)</small><input name="fb_account_id" list="fbl" required value="<?= h($edit['fb_account_id'] ?? '') ?>" placeholder="CA - LUCIANA NEVES"></label>
   <label>Moeda da conta<select name="currency"><?php foreach (['BRL' => 'Real (R$)', 'EUR' => 'Euro (€)', 'USD' => 'Dólar (US$)'] as $k => $v): ?><option value="<?= $k ?>"<?= ($edit['currency'] ?? 'BRL') === $k ? ' selected' : '' ?>><?= $v ?></option><?php endforeach; ?></select></label>
-  <label>ID do Instagram <small>opcional, ex.: 17841455139882297</small><input name="ig_account_id" value="<?= h($edit['ig_account_id'] ?? '') ?>"></label>
-  <label>@ do Instagram <small>opcional, sem o @</small><input name="ig_username" value="<?= h($edit['ig_username'] ?? '') ?>"></label>
+  <label>@ do Instagram <small>opcional; o ID é buscado sozinho na lista do Stract</small><input name="ig_username" list="igl" value="<?= h($edit['ig_username'] ?? '') ?>" placeholder="arrendamentoportugaloficial"></label>
+  <label>ID do Instagram <small>preenchido sozinho; só digite se o @ não for encontrado</small><input name="ig_account_id" value="<?= h($edit['ig_account_id'] ?? '') ?>"></label>
   <label>Cor principal<input type="color" name="color_primary" value="<?= h($edit['color_primary'] ?? '#0b0b0b') ?>"></label>
   <label>Cor de destaque<input type="color" name="color_accent" value="<?= h($edit['color_accent'] ?? '#e59601') ?>"></label>
   <label>Primeiro mês do painel <small>vazio = últimos 5 meses</small><input type="month" name="start_month" value="<?= h($edit['start_month'] ?? '') ?>"></label>
   <label>Situação<select name="active"><option value="1"<?= ($edit['active'] ?? 1) ? ' selected' : '' ?>>Ativo</option><option value="0"<?= isset($edit['active']) && !$edit['active'] ? ' selected' : '' ?>>Inativo (link desligado)</option></select></label>
   <div class="full row"><button name="action" value="save"><?= $edit ? 'Salvar alterações' : 'Cadastrar e gerar link' ?></button><?php if ($edit): ?><a class="btn sec" href="<?= h(base_url('admin')) ?>">Cancelar</a><?php endif; ?></div>
  </form>
+ <datalist id="fbl"><?php foreach ($fbList ?? [] as $a): ?><option value="<?= h($a['account_id']) ?>"><?= h($a['name']) ?></option><?php endforeach; ?></datalist>
+ <datalist id="igl"><?php foreach ($igList ?? [] as $a): ?><option value="<?= h($a['username']) ?>"></option><?php endforeach; ?></datalist>
 <?php endif; ?>
 </main></body></html>

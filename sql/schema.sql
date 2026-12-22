@@ -109,3 +109,11 @@ CREATE TABLE IF NOT EXISTS ig_profile (
 CREATE TABLE IF NOT EXISTS settings (
   k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL
 ) DEFAULT CHARSET=utf8mb4;
+
+-- Listas de contas conectadas no Stract (gravadas por extrações do Stract), usadas no cadastro
+CREATE TABLE IF NOT EXISTS stract_ig_accounts (
+  ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, username VARCHAR(80) NOT NULL
+) DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS stract_fb_accounts (
+  account_id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(160) NOT NULL
+) DEFAULT CHARSET=utf8mb4;
