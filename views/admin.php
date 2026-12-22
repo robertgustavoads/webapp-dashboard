@@ -32,7 +32,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:2p
 code{background:#1a1a1a;border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:13px;overflow-wrap:anywhere}
 .full{grid-column:1/-1}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .narrow{max-width:460px;grid-template-columns:1fr!important}
-.acts{white-space:nowrap}.acts .inl{display:inline;margin:0 6px 0 0}.acts .upd{display:block;margin-top:6px;opacity:.6;font-size:12px}button.sec{background:transparent;color:var(--ink);border:1px solid var(--amber);box-shadow:none}@media(max-width:640px){.acts{white-space:normal}.acts .inl{display:block;margin:0 0 8px}.acts button,.acts .btn{min-height:38px;padding:0 14px;font-size:14px}}</style></head><body>
+.acts{white-space:nowrap}.acts .inl{display:inline;margin:0 6px 0 0}.acts .upd{display:block;margin-top:6px;opacity:.6;font-size:12px}button.sec{background:transparent;color:var(--ink);border:1px solid var(--amber);box-shadow:none}.api{font-size:14px;margin:-6px 0 18px}.api.on{color:#9fd99f}.api.off{color:#ffb4a0}.prog{margin-bottom:22px}.prog .bar{height:8px;background:rgba(255,255,255,.08);border-radius:99px;margin:12px 0 8px;overflow:hidden}.prog #pbar{height:100%;width:0;background:linear-gradient(90deg,var(--amber),var(--amber2));transition:width .4s}.prog small{opacity:.75}#perr{margin-top:8px;color:#ffb4a0}.full-hist{margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.full-hist small{opacity:.6}@media(max-width:640px){.acts{white-space:normal}.acts .inl{display:block;margin:0 0 8px}.acts button,.acts .btn{min-height:38px;padding:0 14px;font-size:14px}}</style></head><body>
 <header><span class="brand"><span class="logo" aria-hidden="true">B</span>Bus Digital <small>Painel de clientes</small></span><?php if ($mode === 'list'): ?><a href="<?= h(base_url('admin?logout=1')) ?>">Sair</a><?php endif; ?></header>
 <main>
 <?php if ($msg): ?><div class="msg<?= str_starts_with($msg, '!') ? ' err' : '' ?>"><?= h(ltrim($msg, '!')) ?></div><?php endif; ?>
@@ -61,13 +61,38 @@ code{background:#1a1a1a;border:1px solid var(--line);padding:1px 6px;border-radi
 <?php else: ?>
  <h1>Seus <span>clientes</span></h1>
  <p class="sub">Cada cliente tem um link fixo com o painel de mídia, atualizado todos os dias pelo Stract.</p>
+ <?php if (!$stract): ?><p class="api off">Stract: falta a chave no config.php (<code>stract_api_key</code>).</p>
+ <?php elseif ($stract[2]): ?><p class="api off">Stract: <?= h($stract[2]) ?></p>
+ <?php else: $me = $stract[1]; $who = $me['email'] ?? $me['username'] ?? $me['user'] ?? $me['name'] ?? ''; $sc = $me['scopes'] ?? $me['scope'] ?? null; ?>
+ <p class="api on">Stract conectado<?= $who ? ' como ' . h($who) : '' ?><?= $sc ? ' · permissão: ' . h(is_array($sc) ? implode(', ', $sc) : $sc) : '' ?></p>
+ <?php endif; ?>
+ <?php if ($run): ?>
+ <div class="card prog" id="prog" data-id="<?= (int)$run['id'] ?>" data-csrf="<?= h(csrf_token()) ?>" data-url="<?= h(base_url('admin/step')) ?>">
+  <b>Buscando dados de <?= h($run['name']) ?></b>
+  <div class="bar"><div id="pbar"></div></div>
+  <small id="plabel">Começando…</small>
+  <div id="perr"></div>
+ </div>
+ <script>
+ (function(){const b=document.getElementById('prog');const fd=()=>{const f=new FormData();f.append('csrf',b.dataset.csrf);f.append('id',b.dataset.id);return f};
+ const bar=document.getElementById('pbar'),lab=document.getElementById('plabel'),er=document.getElementById('perr');let fails=0;
+ async function step(){try{const r=await fetch(b.dataset.url,{method:'POST',body:fd(),credentials:'same-origin'});const j=await r.json();fails=0;
+  const pct=j.total?Math.round(j.i/j.total*100):100;bar.style.width=pct+'%';
+  if(j.errors&&j.errors.length){er.innerHTML='<small>'+j.errors.map(e=>'⚠ '+e.replace(/[<>&]/g,'')).join('<br>')+'</small>'}
+  if(j.done){lab.textContent=(j.errors&&j.errors.length?'Concluído com avisos.':'Pronto! Dados atualizados.');setTimeout(()=>{location.href=location.pathname},j.errors&&j.errors.length?8000:1500);return}
+  if(j.wait){lab.textContent='Aguardando o limite do Stract ('+j.wait+'s)… '+(j.label||'');setTimeout(step,j.wait*1000);return}
+  lab.textContent=(j.i+1)+' de '+j.total+' · '+(j.label||'');step()}
+ catch(e){fails++;if(fails>3){lab.textContent='A conexão caiu. Recarregue a página para continuar de onde parou.';return}setTimeout(step,4000)}}
+ step()})();
+ </script>
+ <?php endif; ?>
  <table><thead><tr><th>Cliente</th><th>Link do painel</th><th class="hide-sm">Conta de anúncios</th><th class="hide-sm">Instagram</th><th></th></tr></thead><tbody>
  <?php foreach ($clients as $c): $url = base_url($c['slug']); ?>
   <tr><td><b><?= h($c['name']) ?></b><?= $c['active'] ? '' : ' <small>(inativo)</small>' ?></td>
    <td><a href="<?= h($url) ?>" target="_blank" rel="noopener"><?= h($url) ?></a></td>
    <td class="hide-sm"><code><?= h($c['fb_account_id']) ?></code></td>
    <td class="hide-sm"><?= $c['ig_account_id'] ? '<code>' . h($c['ig_account_id']) . '</code>' : '—' ?></td>
-   <td class="acts"><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><button name="action" value="sync" class="sec" title="Busca agora os dados que o Stract gravou no banco">Atualizar</button></form><a class="btn sec" href="<?= h(base_url('admin?edit=' . $c['id'])) ?>">Editar</a>
+   <td class="acts"><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><button name="action" value="sync" class="sec" title="Busca no Stract os dados do mês anterior e do atual">Atualizar</button></form><a class="btn sec" href="<?= h(base_url('admin?edit=' . $c['id'])) ?>">Editar</a>
     <small class="upd"><?= !empty($synced[$c['id']]) ? 'Atualizado em ' . h((new DateTime('@' . $synced[$c['id']]))->setTimezone(new DateTimeZone('America/Sao_Paulo'))->format('d/m H:i')) : 'Ainda não atualizado' ?></small></td></tr>
  <?php endforeach; if (!$clients): ?><tr><td colspan="5">Nenhum cliente cadastrado ainda.</td></tr><?php endif; ?>
  </tbody></table>
@@ -88,6 +113,7 @@ code{background:#1a1a1a;border:1px solid var(--line);padding:1px 6px;border-radi
   <label>Situação<select name="active"><option value="1"<?= ($edit['active'] ?? 1) ? ' selected' : '' ?>>Ativo</option><option value="0"<?= isset($edit['active']) && !$edit['active'] ? ' selected' : '' ?>>Inativo (link desligado)</option></select></label>
   <div class="full row"><button name="action" value="save"><?= $edit ? 'Salvar alterações' : 'Cadastrar e gerar link' ?></button><?php if ($edit): ?><a class="btn sec" href="<?= h(base_url('admin')) ?>">Cancelar</a><?php endif; ?></div>
  </form>
+ <?php if ($edit): ?><form method="post" class="full-hist"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$edit['id'] ?>"><input type="hidden" name="full" value="1"><button name="action" value="sync" class="sec">Buscar todo o histórico de novo</button> <small>Refaz todos os meses do painel (1 a 3 minutos). Use se mudar o primeiro mês ou a conta.</small></form><?php endif; ?>
  <datalist id="fbl"><?php foreach ($fbList ?? [] as $a): ?><option value="<?= h($a['account_id']) ?>"><?= h($a['name']) ?></option><?php endforeach; ?></datalist>
  <datalist id="igl"><?php foreach ($igList ?? [] as $a): ?><option value="<?= h($a['username']) ?>"></option><?php endforeach; ?></datalist>
 <?php endif; ?>

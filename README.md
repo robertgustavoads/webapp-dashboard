@@ -20,28 +20,22 @@ lendo os dados que o Stract grava num banco MySQL.
    - `FTP_DIR` (pasta do subdomínio, terminando em `/`, ex.: `/dashboard.devbus.com.br/` ou `/public_html/dashboard/`)
    A cada push na branch `main`, o GitHub Actions envia os arquivos por FTP.
 
-## Dados do Stract
+## Dados do Stract (API)
 
-Cada cliente tem um conjunto de extrações no Stract com destino ao banco **Banco de Dados APP**, gravando em tabelas `st_<chave>_<tipo>`
-(a chave é o endereço do link com `_` no lugar de `-`, ou a primeira palavra dele; ex.: `st_arrendamento_fb_daily`).
-Ao abrir o painel, `src/sync.php` copia essas tabelas para as tabelas do app (no máximo a cada 15 minutos; `?atualizar` força).
+O app busca os dados direto na API do Stract (`src/stract.php`). Crie uma chave em hub.stract.to → Desenvolvedores
+(permissão de leitura) e coloque no `config.php` do servidor:
 
-| Tabela do Stract | Conector | Quebra | Período | Modo |
-|---|---|---|---|---|
-| `st_<chave>_fb_daily` | Meta Ads | dia × campanha × anúncio | últimos 180 dias | substituir |
-| `st_<chave>_fb_m_account` | Meta Ads | mês (Year Month) | últimos 6 meses + atual | substituir |
-| `st_<chave>_fb_m_campaign` | Meta Ads | mês × campanha | últimos 6 meses + atual | substituir |
-| `st_<chave>_fb_m_ad` | Meta Ads | mês × campanha × anúncio | últimos 6 meses + atual | substituir |
-| `st_<chave>_fb_m_age_gender` | Meta Ads | mês × idade × gênero | últimos 6 meses + atual | substituir |
-| `st_<chave>_fb_m_placement` | Meta Ads | mês × plataforma × posição | últimos 6 meses + atual | substituir |
-| `st_<chave>_ig_month` | Instagram | data da extração | este mês | acrescentar |
-| `st_<chave>_ig_engaged` | Instagram | data da extração (contas engajadas sozinha) | este mês | acrescentar |
-| `st_<chave>_ig_follows` | Instagram | data da extração × follow_type | este mês | acrescentar |
-| `st_<chave>_ig_media` | Instagram | post | últimos 180 dias | substituir |
-| `st_<chave>_ig_age_gender`, `_ig_city`, `_ig_country`, `_ig_profile` | Instagram | foto do dia | último dia | substituir |
+```php
+'stract_api_key' => 'sth_live_...',
+```
 
-O Instagram não entrega alcance de mais de 30 dias nem por dia, por isso o mês vem da extração "este mês" gravada todo dia
-(vale a leitura mais recente de cada mês, que cobre do dia 1 até a véspera). O alcance do Meta também é único por período,
-por isso vem das tabelas mensais e não da soma dos dias.
+- **Cadastrar cliente**: busca todo o período do painel (barra de progresso no admin, 1 a 3 minutos).
+- **Botão Atualizar**: busca de novo o mês anterior e o atual.
+- **Rotina diária**: no cPanel → Cron Jobs, uma vez por dia:
+  `php /home4/mmcasi53/dashboard.devbus.com.br/painel/src/cron.php`
 
-As tabelas `stract_fb_accounts` e `stract_ig_accounts` alimentam o cadastro: você digita o nome da conta ou o @ e o app encontra os IDs.
+O Instagram não entrega alcance de mais de 30 dias, por isso cada mês é lido do dia 1 ao 30; nos meses de 31 dias o
+dia 31 é somado nas métricas que podem ser somadas (visualizações, interações, seguidores). O alcance do Meta é único
+por período, por isso vem das consultas mensais e não da soma dos dias.
+
+As tabelas `stract_fb_accounts` e `stract_ig_accounts` são lidas da API uma vez por dia e alimentam o cadastro: você digita o nome da conta ou o @ e o app encontra os IDs.

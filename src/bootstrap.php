@@ -59,6 +59,10 @@ function ensure_schema(): void {
     run_sql_file(__DIR__ . '/../sql/seed_ig_history.sql');
     q("REPLACE INTO settings (k, v) VALUES ('schema_v', '2')");
   }
+  if ($v < 3) {
+    foreach (['stract_fb_accounts', 'stract_ig_accounts'] as $t) { try { db()->exec("ALTER TABLE $t ADD COLUMN owner VARCHAR(40) NULL"); } catch (Throwable $e) {} }
+    q("REPLACE INTO settings (k, v) VALUES ('schema_v', '3')");
+  }
 }
 
 // Listas de contas do Stract (vazias até a extração de contas rodar)

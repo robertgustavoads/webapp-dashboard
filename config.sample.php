@@ -10,6 +10,9 @@ return [
   // Login da área de cadastro (/admin). A senha é criada no primeiro acesso a /admin.
   'admin_user' => 'admin',
 
+  // Chave da API do Stract (hub.stract.to → Desenvolvedores → Nova chave, permissão de leitura)
+  'stract_api_key' => '',
+
   // Nome da agência no rodapé dos painéis
   'agency' => 'Bus Digital',
 ];

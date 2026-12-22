@@ -1,6 +1,6 @@
 -- Estrutura do banco do painel (MySQL 5.7+ / MariaDB 10.3+)
 -- As tabelas fb_* e ig_* recebem os dados das extrações do Stract.
--- O Stract grava em st_<chave>_<tipo>; src/sync.php copia para estas tabelas.
+-- As tabelas fb_* e ig_* são preenchidas por src/stract.php (API do Stract).
 
 CREATE TABLE IF NOT EXISTS clients (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS clients (
   color_primary CHAR(7) NOT NULL DEFAULT '#0a1464',
   color_accent CHAR(7) NOT NULL DEFAULT '#f6bd2a',
   start_month CHAR(7) NULL,                    -- primeiro mês do painel, ex.: 2026-08 (vazio = últimos 5 meses)
-  stract_key VARCHAR(60) NULL,                 -- prefixo das tabelas do Stract: st_<chave>_fb_daily (vazio = endereço do link)
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4;
@@ -110,10 +109,10 @@ CREATE TABLE IF NOT EXISTS settings (
   k VARCHAR(60) NOT NULL PRIMARY KEY, v TEXT NULL
 ) DEFAULT CHARSET=utf8mb4;
 
--- Listas de contas conectadas no Stract (gravadas por extrações do Stract), usadas no cadastro
+-- Listas de contas conectadas no Stract (lidas da API uma vez por dia), usadas no cadastro
 CREATE TABLE IF NOT EXISTS stract_ig_accounts (
-  ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, username VARCHAR(80) NOT NULL
+  ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, username VARCHAR(80) NOT NULL, owner VARCHAR(40) NULL
 ) DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS stract_fb_accounts (
-  account_id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(160) NOT NULL
+  account_id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(160) NOT NULL, owner VARCHAR(40) NULL
 ) DEFAULT CHARSET=utf8mb4;
