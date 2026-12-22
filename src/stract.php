@@ -73,18 +73,24 @@ function stract_refresh_accounts(bool $force = false): void {
   q("REPLACE INTO settings (k, v) VALUES ('accounts_at', ?)", [(string)time()]);
   foreach (['facebook_ads' => 'stract_fb_accounts', 'instagram' => 'stract_ig_accounts'] as $slug => $table) {
     try {
-      $r = stract_req('GET', '/platforms/' . $slug . '?accounts_limit=1000&fields_limit=1', null, 60);
-      $acc = $r['data']['accounts'] ?? $r['accounts'] ?? [];
-      q('REPLACE INTO settings (k, v) VALUES (?, ?)', ['diag_' . $slug, json_encode(['keys' => array_keys($r['data'] ?? $r), 'acc0' => $acc[0] ?? null, 'owners' => $r['data']['owners'] ?? null], JSON_UNESCAPED_UNICODE)]);
+      $acc = []; $all = []; $off = 0; $prev = null;
+      do {
+        $r = stract_req('GET', '/platforms/' . $slug . '?accounts_limit=100&accounts_offset=' . $off . '&fields_limit=1', null, 60);
+        $page = $r['data']['accounts'] ?? $r['accounts'] ?? [];
+        if ($page && ($page[0]['value'] ?? null) === $prev) break;
+        $prev = $page[0]['value'] ?? null;
+        $acc = array_merge($acc, $page); $off += count($page);
+        foreach ($r['data']['owners'] ?? [] as $o) if (!empty($o['id'])) $all[(string)$o['id']] = 1;
+      } while (count($page) >= 100 && $off < 5000);
+      $all = array_keys($all);
       if (!$acc) continue;
-      $all = array_values(array_filter(array_map(fn($o) => (string)($o['id'] ?? $o['value'] ?? ''), $r['data']['owners'] ?? $r['owners'] ?? [])));
       $ownerOf = function ($a) use ($all) {
         $o = $a['owner'] ?? $a['owner_id'] ?? null;
         if (is_array($o)) $o = $o['id'] ?? $o['value'] ?? null;
         return $o ? (string)$o : implode(',', $all);
       };
       db()->exec("DELETE FROM $table");
-      $ins = db()->prepare($table === 'stract_fb_accounts' ? 'INSERT IGNORE INTO stract_fb_accounts (account_id, name, owner) VALUES (?,?,?)' : 'INSERT IGNORE INTO stract_ig_accounts (ig_account_id, username, owner) VALUES (?,?,?)');
+      $ins = db()->prepare($table === 'stract_fb_accounts' ? 'INSERT INTO stract_fb_accounts (account_id, name, owner) VALUES (?,?,?) ON DUPLICATE KEY UPDATE owner = CONCAT(owner, \',\', VALUES(owner))' : 'INSERT INTO stract_ig_accounts (ig_account_id, username, owner) VALUES (?,?,?) ON DUPLICATE KEY UPDATE owner = CONCAT(owner, \',\', VALUES(owner))');
       foreach ($acc as $a) $ins->execute([(string)$a['value'], mb_substr((string)($a['text'] ?? $a['value']), 0, 160), mb_substr($ownerOf($a), 0, 255)]);
     } catch (Throwable $e) { error_log('contas ' . $slug . ': ' . $e->getMessage()); }
   }
@@ -129,6 +135,13 @@ function payload(array $c, string $plat, array $fields, string $since, string $u
   $good = (string)(q1('SELECT v FROM settings WHERE k = ?', ['owner_' . $acc])['v'] ?? '');
   $list = $plat === 'facebook_ads' ? account_owner('stract_fb_accounts', 'account_id', $acc) : account_owner('stract_ig_accounts', 'ig_account_id', $acc);
   $owners = array_values(array_unique(array_filter(array_merge([$good], explode(',', $list)))));
+  if (!$owners) {
+    try {
+      $r = stract_req('GET', '/platforms/' . $plat . '?q=' . rawurlencode(preg_replace('/^act_/', '', $acc)) . '&fields_limit=1', null, 60);
+      foreach ($r['data']['accounts'] ?? [] as $a) if ((string)$a['value'] === $acc && !empty($a['owner'])) $owners[] = (string)$a['owner'];
+      if (!$owners) foreach ($r['data']['owners'] ?? [] as $o) if (!empty($o['id'])) $owners[] = (string)$o['id'];
+    } catch (Throwable $e) {}
+  }
   return ['platform' => ['value' => $plat, 'text' => $plat === 'facebook_ads' ? 'Facebook Ads' : 'Instagram'],
     'accounts' => [['value' => $acc, 'text' => $acc]],
     'fields' => array_map(fn($f) => ['value' => $f, 'text' => F_TYPES[$f][0], 'type' => F_TYPES[$f][1]], $fields),
