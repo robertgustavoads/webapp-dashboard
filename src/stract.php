@@ -86,7 +86,7 @@ const F_TYPES = [
   'breakdowns.city' => ['City (Breakdown)', 'string'], 'breakdowns.country' => ['Country (Breakdown)', 'string'], 'breakdowns.follow_type' => ['Follow Type (Breakdown)', 'string'],
   'user_insights.reach' => ['User Insights Reach', 'number'], 'user_insights.views' => ['User Insights Views', 'number'],
   'user_insights.total_interactions' => ['User Insights Total Interactions', 'number'], 'user_insights.likes' => ['User Insights Likes', 'number'],
-  'user_insights.comments' => ['User Insights Comments', 'number'], 'user_insights.shares' => ['User Insights Shares', 'number'],
+  'user_insights.comments' => ['User Insights Comments', 'number'], 'user_insights.shares' => ['User Insights Shares', 'number'], 'user_insights.saves' => ['User Insights Saves', 'number'],
   'user_insights.accounts_engaged' => ['User Insights Accounts Engaged', 'number'], 'user_insights.follows_and_unfollows' => ['User Insights Follows and Unfollows', 'number'],
   'demographics.follower_demographics' => ['Follower Demographics', 'number'], 'user.followers_count' => ['Total Followers (All Time)', 'number'],
   'media.id' => ['Media ID', 'string'], 'media.timestamp' => ['Media Timestamp', 'string'], 'media.media_product_type' => ['Media Product Type', 'string'],
@@ -98,7 +98,7 @@ const F_TYPES = [
 const FB_DAILY = ['adhoc._daily', 'insights.campaign_id', 'insights.campaign_name', 'insights.objective', 'insights.ad_name', 'creative.instagram_permalink_url', 'insights.spend',
   'insights.impressions', 'insights.reach', 'actions.post_engagement', 'actions.post_reaction', 'actions.comment', 'actions.onsite_conversion.post_save', 'actions.post',
   'actions.video_view', 'insights.video_thruplay_watched_actions', 'actions.link_click', 'insights.instagram_profile_visits', 'actions.onsite_conversion.messaging_conversation_started_7d'];
-const IG_SUM = ['user_insights.views', 'user_insights.total_interactions', 'user_insights.likes', 'user_insights.comments', 'user_insights.shares'];
+const IG_SUM = ['user_insights.views', 'user_insights.total_interactions', 'user_insights.likes', 'user_insights.comments', 'user_insights.shares', 'user_insights.saves'];
 
 function payload(array $c, string $plat, array $fields, string $since, string $until): array {
   $acc = $plat === 'facebook_ads' ? $c['fb_account_id'] : $c['ig_account_id'];
@@ -227,20 +227,17 @@ function run_job(array $c, array $j): int {
   if ($t === 'ig_m') {
     $r = stract_extract(payload($c, 'instagram', array_merge(['user_insights.reach'], IG_SUM), $j['s'], $j['u']))[0] ?? [];
     $ensure();
-    // salvamentos = soma dos posts publicados no mês (horário de Brasília)
-    $sv = (int)(q1('SELECT COALESCE(SUM(saves),0) s FROM ig_media WHERE ig_account_id = ? AND published_at >= ? AND published_at < ?',
-      [$ig, $m . '-01 03:00:00', date('Y-m-d', strtotime($m . '-01 +1 month')) . ' 03:00:00'])['s'] ?? 0);
     q('UPDATE ig_monthly SET reach=?, views=?, interactions=?, likes=?, comments=?, shares=?, saves=? WHERE ig_account_id=? AND month=?',
       [(int)($r['user_insights.reach'] ?? 0), (int)($r['user_insights.views'] ?? 0), (int)($r['user_insights.total_interactions'] ?? 0), (int)($r['user_insights.likes'] ?? 0),
-       (int)($r['user_insights.comments'] ?? 0), (int)($r['user_insights.shares'] ?? 0), $sv, $ig, $m]);
+       (int)($r['user_insights.comments'] ?? 0), (int)($r['user_insights.shares'] ?? 0), (int)($r['user_insights.saves'] ?? 0), $ig, $m]);
     return 1;
   }
   if ($t === 'ig_m31') {
     $r = stract_extract(payload($c, 'instagram', IG_SUM, $j['s'], $j['u']))[0] ?? [];
     $ensure();
-    q('UPDATE ig_monthly SET views=views+?, interactions=interactions+?, likes=likes+?, comments=comments+?, shares=shares+? WHERE ig_account_id=? AND month=?',
+    q('UPDATE ig_monthly SET views=views+?, interactions=interactions+?, likes=likes+?, comments=comments+?, shares=shares+?, saves=saves+? WHERE ig_account_id=? AND month=?',
       [(int)($r['user_insights.views'] ?? 0), (int)($r['user_insights.total_interactions'] ?? 0), (int)($r['user_insights.likes'] ?? 0),
-       (int)($r['user_insights.comments'] ?? 0), (int)($r['user_insights.shares'] ?? 0), $ig, $m]);
+       (int)($r['user_insights.comments'] ?? 0), (int)($r['user_insights.shares'] ?? 0), (int)($r['user_insights.saves'] ?? 0), $ig, $m]);
     return 1;
   }
   if ($t === 'ig_m_eng') {
