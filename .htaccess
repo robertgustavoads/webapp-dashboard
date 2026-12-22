@@ -1,7 +1,7 @@
 Options -Indexes
 RewriteEngine On
 # bloqueia arquivos internos
-RewriteRule ^(config\.php|config\.sample\.php|src/|views/|sql/|tools/|\.git) - [F,L]
+RewriteRule ^(config\.php|config\.sample\.php|src/|views/|sql/|tools/|\.git|\.ftp) - [F,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [L,QSA]
