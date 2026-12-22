@@ -41,15 +41,6 @@ if ($path === '' || $path === 'admin' || $path === 'admin/step') {
     $mode = 'login'; $clients = []; $edit = null;
     require __DIR__ . '/views/admin.php'; exit;
   }
-  if (isset($_GET['diag'])) {
-    header('Content-Type: text/plain; charset=utf-8');
-    try { stract_refresh_accounts(true); } catch (Throwable $e) { echo 'erro: ', $e->getMessage(), "\n"; }
-    foreach (q("SELECT k, v FROM settings WHERE k LIKE 'diag\\_%' OR k LIKE 'owner\\_%' OR k = 'accounts_at'") as $x) echo $x['k'], ' = ', mb_substr((string)$x['v'], 0, 600), "\n";
-    foreach (q('SELECT id, slug, fb_account_id, ig_account_id, start_month FROM clients') as $x) echo 'cliente: ', json_encode($x), "\n";
-    echo 'contas fb: ', q1('SELECT COUNT(*) n FROM stract_fb_accounts')['n'], ' · ig: ', q1('SELECT COUNT(*) n FROM stract_ig_accounts')['n'], "\n";
-    foreach (q('SELECT * FROM stract_fb_accounts WHERE account_id IN (SELECT fb_account_id FROM clients)') as $x) echo 'fb: ', json_encode($x), "\n";
-    exit;
-  }
   if ($path === 'admin/step') {
     csrf_check();
     header('Content-Type: application/json; charset=utf-8');
@@ -61,7 +52,7 @@ if ($path === '' || $path === 'admin' || $path === 'admin/step') {
     $name = trim((string)$_POST['name']); $slug = slugify(trim((string)($_POST['slug'] ?? '')) ?: $name);
     $f = [
       'name' => $name, 'slug' => $slug, 'fb_account_id' => fb_id_from_input((string)$_POST['fb_account_id']),
-      'ig_account_id' => trim((string)($_POST['ig_account_id'] ?? '')) ?: null, 'ig_username' => ltrim(trim((string)($_POST['ig_username'] ?? '')), '@') ?: null,
+      'ig_account_id' => preg_replace('/\s+/', '', (string)($_POST['ig_account_id'] ?? '')) ?: null, 'ig_username' => ltrim(trim((string)($_POST['ig_username'] ?? '')), '@') ?: null,
       'currency' => in_array($_POST['currency'] ?? '', ['BRL', 'EUR', 'USD'], true) ? $_POST['currency'] : 'BRL',
       'color_primary' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_primary'] ?? '') ? $_POST['color_primary'] : '#0b0b0b',
       'color_accent' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_accent'] ?? '') ? $_POST['color_accent'] : '#e59601',

@@ -68,6 +68,13 @@ function ensure_schema(): void {
     q("DELETE FROM settings WHERE k = 'accounts_at'");
     q("REPLACE INTO settings (k, v) VALUES ('schema_v', '4')");
   }
+  if ($v < 5) {
+    // remove espaços digitados nos IDs de conta
+    db()->exec("UPDATE clients SET fb_account_id = REPLACE(fb_account_id, ' ', ''), ig_account_id = REPLACE(ig_account_id, ' ', '')");
+    foreach (['fb_daily', 'fb_monthly_account', 'fb_monthly_campaign', 'fb_monthly_ad', 'fb_monthly_age_gender', 'fb_monthly_placement'] as $t)
+      try { db()->exec("UPDATE IGNORE $t SET account_id = REPLACE(account_id, ' ', '') WHERE account_id LIKE '% %'"); } catch (Throwable $e) {}
+    q("REPLACE INTO settings (k, v) VALUES ('schema_v', '5')");
+  }
 }
 
 // Listas de contas do Stract (vazias até a extração de contas rodar)
@@ -82,6 +89,7 @@ function ig_id_from_username(string $u): ?string {
 }
 function fb_id_from_input(string $v): string {
   $v = trim($v);
+  if (preg_match('/^act_?\s*\d[\d\s]*$/i', $v) || preg_match('/^[\d\s]+$/', $v)) $v = preg_replace('/\s+/', '', $v);
   if ($v === '' || preg_match('/^act_\d+$/', $v)) return $v;
   if (preg_match('/^\d+$/', $v)) return 'act_' . $v;
   try { $r = q1('SELECT account_id FROM stract_fb_accounts WHERE LOWER(name) = LOWER(?)', [$v]); return $r['account_id'] ?? $v; }
