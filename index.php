@@ -47,8 +47,8 @@ if ($path === '' || $path === 'admin') {
       'name' => $name, 'slug' => $slug, 'fb_account_id' => trim((string)$_POST['fb_account_id']),
       'ig_account_id' => trim((string)($_POST['ig_account_id'] ?? '')) ?: null, 'ig_username' => ltrim(trim((string)($_POST['ig_username'] ?? '')), '@') ?: null,
       'currency' => in_array($_POST['currency'] ?? '', ['BRL', 'EUR', 'USD'], true) ? $_POST['currency'] : 'BRL',
-      'color_primary' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_primary'] ?? '') ? $_POST['color_primary'] : '#0a1464',
-      'color_accent' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_accent'] ?? '') ? $_POST['color_accent'] : '#f6bd2a',
+      'color_primary' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_primary'] ?? '') ? $_POST['color_primary'] : '#0b0b0b',
+      'color_accent' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_accent'] ?? '') ? $_POST['color_accent'] : '#e59601',
       'start_month' => preg_match('/^\d{4}-\d{2}$/', $_POST['start_month'] ?? '') ? $_POST['start_month'] : null,
       'active' => ($_POST['active'] ?? '1') === '1' ? 1 : 0,
     ];

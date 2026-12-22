@@ -13,12 +13,12 @@ $json = json_encode(['R' => $R, 'C' => ['name' => $client['name'], 'ig' => $clie
 <meta name="robots" content="noindex">
 <title><?= h($client['name']) ?> · Relatório de mídia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--prim:<?= $prim ?>;--gold:<?= $acc2 ?>;--bg:#fff;--ink:#121733;--mut:#5b6185;--line:#e3e6f0;--soft:#f5f6fa;--tint:color-mix(in srgb,var(--prim) 9%,#fff);--acc:var(--prim);--acc2:color-mix(in srgb,var(--gold) 80%,#000);--deep:var(--prim);--box:color-mix(in srgb,var(--prim) 78%,#fff 0%);--box:color-mix(in srgb,var(--prim),#fff 12%)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:Poppins,Inter,sans-serif;letter-spacing:-.01em}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Outfit,Onest,sans-serif;letter-spacing:-.01em}
 h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;text-wrap:balance}h3{font-size:17px;margin:0 0 10px}
 .band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
 .lede{color:var(--mut);margin:0 0 24px;max-width:72ch}
@@ -32,7 +32,7 @@ a{color:var(--acc)}.small{font-size:13px;color:var(--mut)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mut)}.stack td:empty{display:none}}
 .nav{position:sticky;top:0;z-index:10;background:var(--deep);border-bottom:1px solid rgba(255,255,255,.12)}
 .nav .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;padding:8px max(5vw,16px)}
-.nav .brand{color:var(--gold);font:700 14px Poppins,Inter,sans-serif;margin-right:10px;white-space:nowrap}
+.nav .brand{color:var(--gold);font:700 14px Outfit,Onest,sans-serif;margin-right:10px;white-space:nowrap}
 .nav a{flex:none;color:#eef0fa;text-decoration:none;font-weight:600;font-size:14px;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;border-radius:99px}
 .nav a[aria-current=page]{background:var(--gold);color:var(--prim)}.nav a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .hero{background:var(--deep);color:#f4f5fb}
@@ -57,7 +57,7 @@ a{color:var(--acc)}.small{font-size:13px;color:var(--mut)}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,36px)}
 @media(max-width:760px){.duo{grid-template-columns:minmax(0,1fr)}}
 .cmp td:first-child{font-weight:600}.cmp td.var{font-size:13px}
-.cmp tr.grp td{background:var(--soft);font:700 13px Poppins,Inter,sans-serif;color:var(--acc);text-align:left}
+.cmp tr.grp td{background:var(--soft);font:700 13px Outfit,Onest,sans-serif;color:var(--acc);text-align:left}
 .hb{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:14px;margin:6px 0}
 .hb .t{height:18px;background:var(--line);border-radius:4px;overflow:hidden}.hb .t div{height:100%;background:var(--acc);border-radius:4px}
 .hb .v{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}.hb .v b{color:var(--ink)}
@@ -68,7 +68,8 @@ a{color:var(--acc)}.small{font-size:13px;color:var(--mut)}
 .obj{font-size:11px;font-weight:600;padding:1px 6px;border-radius:99px;white-space:nowrap;background:var(--tint);color:var(--acc)}.obj.w{background:#e3f5ea;color:#0b7a3b}
 .split{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:8px 0 6px}.split div{display:grid;place-items:center;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;color:#fff}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
-.tabs button,.lnk{font:600 14px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.tabs button,.lnk{font:600 14px Onest,sans-serif;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.bus{display:flex;align-items:center;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}.bus b{color:var(--ink)}.blogo{width:26px;height:26px;border-radius:7px;background:linear-gradient(180deg,#F5A623,#E59601);color:#000;display:grid;place-items:center;font:800 16px Outfit,sans-serif}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -76,7 +77,7 @@ a{color:var(--acc)}.small{font-size:13px;color:var(--mut)}
 <body>
 <nav class="nav" aria-label="Seções do relatório"><div class="wrap" id="navw"><span class="brand"><?= h($client['name']) ?></span></div></nav>
 <main id="view"><div class="band hero"><div class="wrap"><p>Carregando o relatório…</p></div></div></main>
-<footer class="band alt"><div class="wrap small" id="foot"></div></footer>
+<footer class="band alt"><div class="wrap small" id="foot"></div><div class="wrap bus"><span class="blogo" aria-hidden="true">B</span><span>Relatório preparado pela <b><?= h($agency ?: "Bus Digital") ?></b> · <a href="https://busdigital.com.br" target="_blank" rel="noopener">busdigital.com.br</a></span></div></footer>
 <script id="data" type="application/json"><?= $json ?></script>
 <script>
 {
@@ -101,7 +102,7 @@ const adName=a=>a[1].replace(/^Post do Instagram:\s*/,''),adSub=a=>a[1]===a[0]?'
 const css=getComputedStyle(document.documentElement),GOLD=css.getPropertyValue('--gold').trim()||'#f6bd2a';
 const dark={grid:'rgba(255,255,255,.14)',c1:GOLD,c2:'#9ec5ff',tx:'rgba(255,255,255,.78)'};
 document.getElementById('navw').insertAdjacentHTML('beforeend',`<a href="#capa">Capa · comparativo</a>`+KEYS.map(k=>`<a href="#${k}">${MC(k)}</a>`).join(''));
-document.getElementById('foot').innerHTML=`<b>Fontes:</b> Meta Ads${IG?` e Instagram Insights${C.ig?' (@'+esc(C.ig)+')':''}`:''}, extraídos via Stract. Período de ${MN(KEYS[0])} até ${D.LAST.split('-').reverse().join('/')}. Engajamento é a métrica do Meta e inclui reproduções de vídeo de 3s. Interações = reações + comentários + salvamentos + compartilhamentos.${hasConv?' Conversas = conversas iniciadas pelo WhatsApp; o custo por conversa considera só o investimento das campanhas de WhatsApp.':''}${IG?' O alcance e as contas engajadas do Instagram são contas únicas no mês. As métricas de cada post são acumuladas desde a publicação.':''} Relatório preparado por ${esc(C.agency)}.`;
+document.getElementById('foot').innerHTML=`<b>Fontes:</b> Meta Ads${IG?` e Instagram Insights${C.ig?' (@'+esc(C.ig)+')':''}`:''}, extraídos via Stract. Período de ${MN(KEYS[0])} até ${D.LAST.split('-').reverse().join('/')}. Engajamento é a métrica do Meta e inclui reproduções de vídeo de 3s. Interações = reações + comentários + salvamentos + compartilhamentos.${hasConv?' Conversas = conversas iniciadas pelo WhatsApp; o custo por conversa considera só o investimento das campanhas de WhatsApp.':''}${IG?' O alcance e as contas engajadas do Instagram são contas únicas no mês. As métricas de cada post são acumuladas desde a publicação.':''}`;
 
 function barsLine(box,labels,bars,line,opt){const svg=box.querySelector('svg'),tip=box.querySelector('.tip');
  const draw=()=>{const W=box.clientWidth,H=box.clientHeight;if(W<120||H<80)return;const m={l:62,r:50,t:12,b:26},w=W-m.l-m.r,h=H-m.t-m.b,N=labels.length,bw=w/N;
