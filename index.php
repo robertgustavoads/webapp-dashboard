@@ -43,6 +43,7 @@ if ($path === '' || $path === 'admin' || $path === 'admin/step') {
   }
   if (isset($_GET['diag'])) {
     header('Content-Type: text/plain; charset=utf-8');
+    try { stract_refresh_accounts(true); } catch (Throwable $e) { echo 'erro: ', $e->getMessage(), "\n"; }
     foreach (q("SELECT k, v FROM settings WHERE k LIKE 'diag\\_%' OR k LIKE 'owner\\_%' OR k = 'accounts_at'") as $x) echo $x['k'], ' = ', mb_substr((string)$x['v'], 0, 600), "\n";
     foreach (q('SELECT * FROM stract_fb_accounts WHERE account_id IN (SELECT fb_account_id FROM clients)') as $x) echo 'fb: ', json_encode($x), "\n";
     exit;
