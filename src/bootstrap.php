@@ -40,3 +40,11 @@ function csrf_token(): string {
 function csrf_check(): void {
   if (!hash_equals($_SESSION['csrf'] ?? '', $_POST['csrf'] ?? '')) { http_response_code(400); exit('Sessão expirada. Volte e tente de novo.'); }
 }
+
+// Cria as tabelas na primeira execução (lê sql/schema.sql)
+function ensure_schema(): void {
+  try { db()->query('SELECT 1 FROM settings LIMIT 1'); return; } catch (Throwable $e) {}
+  $sql = (string)file_get_contents(__DIR__ . '/../sql/schema.sql');
+  $sql = preg_replace('/--[^\n]*/', '', $sql);
+  foreach (array_filter(array_map('trim', explode(';', $sql))) as $st) db()->exec($st);
+}

@@ -9,7 +9,7 @@ lendo os dados que o Stract grava num banco MySQL.
 ## Instalação na HostGator (uma vez)
 
 1. **Banco**: no cPanel → Bancos de dados MySQL, crie um banco e um usuário com todos os privilégios.
-   Abra o phpMyAdmin e importe `sql/schema.sql`.
+   As tabelas são criadas sozinhas no primeiro acesso a `/admin`.
 2. **Acesso remoto**: no cPanel → MySQL remoto, libere os IPs do Stract (ou `%`, se o Stract não informar IPs fixos).
 3. **Configuração**: na pasta do subdomínio, copie `config.sample.php` para `config.php` e preencha
    banco, usuário e senha do banco. A senha do admin é criada no primeiro acesso a `/admin`.

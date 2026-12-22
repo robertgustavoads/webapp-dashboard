@@ -15,7 +15,7 @@ if ($dir !== '' && str_starts_with($path, $dir)) $path = trim(substr($path, strl
 // ---------- área de cadastro ----------
 if ($path === '' || $path === 'admin') {
   session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'cookie_secure' => !empty($_SERVER['HTTPS'])]);
-  $c = cfg(); $msg = null;
+  $c = cfg(); $msg = null; ensure_schema();
   if (isset($_GET['logout'])) { $_SESSION = []; session_destroy(); header('Location: ' . base_url('admin')); exit; }
   $hash = (string)($c['admin_pass_hash'] ?? '');
   if ($hash === '') $hash = (string)(q1("SELECT v FROM settings WHERE k = 'admin_pass_hash'")['v'] ?? '');
