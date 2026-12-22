@@ -111,8 +111,8 @@ CREATE TABLE IF NOT EXISTS settings (
 
 -- Listas de contas conectadas no Stract (lidas da API uma vez por dia), usadas no cadastro
 CREATE TABLE IF NOT EXISTS stract_ig_accounts (
-  ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, username VARCHAR(80) NOT NULL, owner VARCHAR(40) NULL
+  ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, username VARCHAR(80) NOT NULL, owner VARCHAR(255) NULL
 ) DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS stract_fb_accounts (
-  account_id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(160) NOT NULL, owner VARCHAR(40) NULL
+  account_id VARCHAR(40) NOT NULL PRIMARY KEY, name VARCHAR(160) NOT NULL, owner VARCHAR(255) NULL
 ) DEFAULT CHARSET=utf8mb4;

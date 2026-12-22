@@ -63,6 +63,11 @@ function ensure_schema(): void {
     foreach (['stract_fb_accounts', 'stract_ig_accounts'] as $t) { try { db()->exec("ALTER TABLE $t ADD COLUMN owner VARCHAR(40) NULL"); } catch (Throwable $e) {} }
     q("REPLACE INTO settings (k, v) VALUES ('schema_v', '3')");
   }
+  if ($v < 4) {
+    foreach (['stract_fb_accounts', 'stract_ig_accounts'] as $t) { try { db()->exec("ALTER TABLE $t MODIFY owner VARCHAR(255) NULL"); } catch (Throwable $e) {} }
+    q("DELETE FROM settings WHERE k = 'accounts_at'");
+    q("REPLACE INTO settings (k, v) VALUES ('schema_v', '4')");
+  }
 }
 
 // Listas de contas do Stract (vazias até a extração de contas rodar)

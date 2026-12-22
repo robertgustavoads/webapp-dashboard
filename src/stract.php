@@ -33,8 +33,24 @@ function stract_req(string $method, string $path, ?array $body = null, int $time
 
 // Extração ao vivo, com todas as páginas. Linhas com chaves iguais ao slug do campo (ex.: insights.spend).
 function stract_extract(array $payload): array {
+  $owners = $payload['_owners'] ?? []; $acc = $payload['_acc'] ?? ''; unset($payload['_owners'], $payload['_acc']);
+  if (!$owners) $owners = [''];
   $payload['limit'] = 1000;
-  $r = stract_req('POST', '/extractions', $payload);
+  $last = null;
+  foreach ($owners as $o) {
+    $p = $payload;
+    if ($o !== '') { $p['platform']['owner'] = $o; $p['accounts'][0]['owner'] = $o; }
+    try { $r = stract_req('POST', '/extractions', $p); }
+    catch (StractError $e) {
+      if (!$e->wait && preg_match('/token|reautori|acesso|access|owner/i', $e->getMessage())) { $last = $e; continue; }
+      throw $e;
+    }
+    if ($o !== '' && $acc !== '') q('REPLACE INTO settings (k, v) VALUES (?, ?)', ['owner_' . $acc, $o]);
+    return stract_pages($r);
+  }
+  throw $last ?? new StractError('Nenhum perfil do Stract tem acesso a esta conta.');
+}
+function stract_pages(array $r): array {
   $d = $r['data'] ?? [];
   $rows = $d['rows'] ?? [];
   $id = $d['extraction_id'] ?? null; $off = count($rows);
@@ -59,9 +75,15 @@ function stract_refresh_accounts(bool $force = false): void {
       $r = stract_req('GET', '/platforms/' . $slug . '?accounts_limit=1000&fields_limit=1', null, 60);
       $acc = $r['data']['accounts'] ?? $r['accounts'] ?? [];
       if (!$acc) continue;
+      $all = array_values(array_filter(array_map(fn($o) => (string)($o['id'] ?? $o['value'] ?? ''), $r['data']['owners'] ?? $r['owners'] ?? [])));
+      $ownerOf = function ($a) use ($all) {
+        $o = $a['owner'] ?? $a['owner_id'] ?? null;
+        if (is_array($o)) $o = $o['id'] ?? $o['value'] ?? null;
+        return $o ? (string)$o : implode(',', $all);
+      };
       db()->exec("DELETE FROM $table");
       $ins = db()->prepare($table === 'stract_fb_accounts' ? 'INSERT IGNORE INTO stract_fb_accounts (account_id, name, owner) VALUES (?,?,?)' : 'INSERT IGNORE INTO stract_ig_accounts (ig_account_id, username, owner) VALUES (?,?,?)');
-      foreach ($acc as $a) $ins->execute([(string)$a['value'], mb_substr((string)($a['text'] ?? $a['value']), 0, 160), (string)($a['owner'] ?? '')]);
+      foreach ($acc as $a) $ins->execute([(string)$a['value'], mb_substr((string)($a['text'] ?? $a['value']), 0, 160), mb_substr($ownerOf($a), 0, 255)]);
     } catch (Throwable $e) { error_log('contas ' . $slug . ': ' . $e->getMessage()); }
   }
 }
@@ -102,14 +124,14 @@ const IG_SUM = ['user_insights.views', 'user_insights.total_interactions', 'user
 
 function payload(array $c, string $plat, array $fields, string $since, string $until): array {
   $acc = $plat === 'facebook_ads' ? $c['fb_account_id'] : $c['ig_account_id'];
-  $owner = $plat === 'facebook_ads' ? ($c['fb_owner'] ?? '') : ($c['ig_owner'] ?? '');
-  if ($owner === '') $owner = $plat === 'facebook_ads' ? account_owner('stract_fb_accounts', 'account_id', $acc) : account_owner('stract_ig_accounts', 'ig_account_id', $acc);
-  $p = ['platform' => ['value' => $plat, 'text' => $plat === 'facebook_ads' ? 'Facebook Ads' : 'Instagram'],
+  $good = (string)(q1('SELECT v FROM settings WHERE k = ?', ['owner_' . $acc])['v'] ?? '');
+  $list = $plat === 'facebook_ads' ? account_owner('stract_fb_accounts', 'account_id', $acc) : account_owner('stract_ig_accounts', 'ig_account_id', $acc);
+  $owners = array_values(array_unique(array_filter(array_merge([$good], explode(',', $list)))));
+  return ['platform' => ['value' => $plat, 'text' => $plat === 'facebook_ads' ? 'Facebook Ads' : 'Instagram'],
     'accounts' => [['value' => $acc, 'text' => $acc]],
     'fields' => array_map(fn($f) => ['value' => $f, 'text' => F_TYPES[$f][0], 'type' => F_TYPES[$f][1]], $fields),
-    'period' => 'custom', 'since' => $since, 'until' => $until, 'sort_column' => ['value' => $fields[0], 'text' => F_TYPES[$fields[0]][0]], 'is_descending' => false];
-  if ($owner !== '') { $p['platform']['owner'] = $owner; $p['accounts'][0]['owner'] = $owner; }
-  return $p;
+    'period' => 'custom', 'since' => $since, 'until' => $until, 'sort_column' => ['value' => $fields[0], 'text' => F_TYPES[$fields[0]][0]], 'is_descending' => false,
+    '_owners' => $owners, '_acc' => $acc];
 }
 
 const COUNTRY_PT = ['BR' => 'Brasil', 'PT' => 'Portugal', 'ES' => 'Espanha', 'AO' => 'Angola', 'MZ' => 'Moçambique', 'FR' => 'França',
