@@ -64,7 +64,17 @@ if ($path === '' || $path === 'admin') {
       else { q('INSERT INTO clients (name, slug, fb_account_id, ig_account_id, ig_username, currency, color_primary, color_accent, start_month, active) VALUES (:name,:slug,:fb_account_id,:ig_account_id,:ig_username,:currency,:color_primary,:color_accent,:start_month,:active)', $f); $msg = 'Cliente cadastrado. O link já está na lista.' . ($igMissing ? ' Não achei o @ na lista do Stract; confira se o perfil está conectado lá.' : ''); }
     }
   }
+  if (($_POST['action'] ?? '') === 'sync') {
+    csrf_check();
+    $sc = q1('SELECT * FROM clients WHERE id = ?', [(int)($_POST['id'] ?? 0)]);
+    if ($sc) {
+      $err = sync_client($sc, true);
+      $msg = $err ? '!Não consegui atualizar ' . $sc['name'] . ': ' . $err : $sc['name'] . ' atualizado com os dados mais recentes do Stract.';
+    }
+  }
   $mode = 'list';
+  $synced = [];
+  foreach (q("SELECT k, v FROM settings WHERE k LIKE 'sync\\_%'") as $x) $synced[(int)substr($x['k'], 5)] = (int)$x['v'];
   [$fbList, $igList] = stract_lists();
   $clients = q('SELECT * FROM clients ORDER BY name');
   $edit = isset($_GET['edit']) ? q1('SELECT * FROM clients WHERE id = ?', [(int)$_GET['edit']]) : null;

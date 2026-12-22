@@ -32,7 +32,7 @@ button:focus-visible,.btn:focus-visible{outline:3px solid #fff;outline-offset:2p
 code{background:#1a1a1a;border:1px solid var(--line);padding:1px 6px;border-radius:5px;font-size:13px;overflow-wrap:anywhere}
 .full{grid-column:1/-1}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .narrow{max-width:460px;grid-template-columns:1fr!important}
-</style></head><body>
+.acts{white-space:nowrap}.acts .inl{display:inline;margin:0 6px 0 0}.acts .upd{display:block;margin-top:6px;opacity:.6;font-size:12px}button.sec{background:transparent;color:var(--ink);border:1px solid var(--amber);box-shadow:none}@media(max-width:640px){.acts{white-space:normal}.acts .inl{display:block;margin:0 0 8px}.acts button,.acts .btn{min-height:38px;padding:0 14px;font-size:14px}}</style></head><body>
 <header><span class="brand"><span class="logo" aria-hidden="true">B</span>Bus Digital <small>Painel de clientes</small></span><?php if ($mode === 'list'): ?><a href="<?= h(base_url('admin?logout=1')) ?>">Sair</a><?php endif; ?></header>
 <main>
 <?php if ($msg): ?><div class="msg<?= str_starts_with($msg, '!') ? ' err' : '' ?>"><?= h(ltrim($msg, '!')) ?></div><?php endif; ?>
@@ -67,7 +67,8 @@ code{background:#1a1a1a;border:1px solid var(--line);padding:1px 6px;border-radi
    <td><a href="<?= h($url) ?>" target="_blank" rel="noopener"><?= h($url) ?></a></td>
    <td class="hide-sm"><code><?= h($c['fb_account_id']) ?></code></td>
    <td class="hide-sm"><?= $c['ig_account_id'] ? '<code>' . h($c['ig_account_id']) . '</code>' : '—' ?></td>
-   <td><a class="btn sec" href="<?= h(base_url('admin?edit=' . $c['id'])) ?>">Editar</a></td></tr>
+   <td class="acts"><form method="post" class="inl"><input type="hidden" name="csrf" value="<?= h(csrf_token()) ?>"><input type="hidden" name="id" value="<?= (int)$c['id'] ?>"><button name="action" value="sync" class="sec" title="Busca agora os dados que o Stract gravou no banco">Atualizar</button></form><a class="btn sec" href="<?= h(base_url('admin?edit=' . $c['id'])) ?>">Editar</a>
+    <small class="upd"><?= !empty($synced[$c['id']]) ? 'Atualizado em ' . h((new DateTime('@' . $synced[$c['id']]))->setTimezone(new DateTimeZone('America/Sao_Paulo'))->format('d/m H:i')) : 'Ainda não atualizado' ?></small></td></tr>
  <?php endforeach; if (!$clients): ?><tr><td colspan="5">Nenhum cliente cadastrado ainda.</td></tr><?php endif; ?>
  </tbody></table>
 

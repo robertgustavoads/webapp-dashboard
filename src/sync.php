@@ -37,10 +37,10 @@ const COUNTRY_PT = ['BR' => 'Brasil', 'PT' => 'Portugal', 'ES' => 'Espanha', 'AO
   'BE' => 'Bélgica', 'NL' => 'Países Baixos', 'LU' => 'Luxemburgo', 'CV' => 'Cabo Verde', 'CA' => 'Canadá', 'JP' => 'Japão',
   'PY' => 'Paraguai', 'UY' => 'Uruguai', 'CL' => 'Chile', 'CO' => 'Colômbia', 'PE' => 'Peru', 'MX' => 'México', 'VE' => 'Venezuela', 'BO' => 'Bolívia'];
 
-function sync_client(array $c, bool $force = false): void {
+function sync_client(array $c, bool $force = false): ?string {
   $flag = 'sync_' . $c['id'];
   $last = (int)(q1('SELECT v FROM settings WHERE k = ?', [$flag])['v'] ?? 0);
-  if (!$force && time() - $last < 900) return;
+  if (!$force && time() - $last < 900) return null;
   q('REPLACE INTO settings (k, v) VALUES (?, ?)', [$flag, (string)time()]);
 
   $k = st_key($c); $acc = $c['fb_account_id']; $ig = $c['ig_account_id'] ?: null;
@@ -139,8 +139,10 @@ function sync_client(array $c, bool $force = false): void {
       }
     }
     $pdo->commit();
+    return null;
   } catch (Throwable $e) {
     $pdo->rollBack();
     error_log('sync ' . $c['slug'] . ': ' . $e->getMessage());
+    return $e->getMessage();
   }
 }
