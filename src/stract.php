@@ -124,6 +124,18 @@ const F_TYPES = [
   'media_insights.reach' => ['Media Insights Reach', 'number'], 'media_insights.views' => ['Media Insights Views', 'number'], 'media_insights.likes' => ['Media Insights Likes', 'number'],
   'media_insights.comments' => ['Media Insights Comments', 'number'], 'media_insights.saved' => ['Media Insights Saved', 'number'],
   'media_insights.shares' => ['Media Insights Shares', 'number'], 'media_insights.total_interactions' => ['Media Insights Total Interactions', 'number'],
+  'adhoc.thumbnail_or_image' => ['Media Thumbnail or Image', 'string_url_image'], 'media_insights.reposts' => ['Media Insights Reposts', 'number'],
+  'media_insights.follows' => ['Media Insights Follows', 'number'], 'media_insights.profile_visits' => ['Media Insights Profile Visits', 'number'],
+  'media_insights.reels_skip_rate' => ['Media Insights Reels Skip Rate', 'number'], 'media_insights.ig_reels_avg_watch_time' => ['Media Insights IG Reels Avg Watch Time (Media Insights)', 'string'],
+  'media_insights.ig_reels_video_view_total_time' => ['Media Insights IG Reels Video View Total Time (Media Insights)', 'number'],
+  'media_insights.crossposted_views' => ['Media Insights Crossposted Views', 'number'], 'media_insights.replies' => ['Media Insights Replies', 'number'],
+  'media_insights.link_clicks' => ['Media Insights Link Clicks', 'number'], 'media_insights.navigation' => ['Media Insights Navigation', 'number'],
+  'breakdowns.story_navigation_action_type' => ['Story Navigation Action Type (Breakdown)', 'string'],
+  'user_insights.profile_views' => ['User Insights Profile Views', 'number'], 'user_insights.online_followers' => ['User Insights Online Followers', 'number'],
+  'adhoc.daily' => ['Date', 'date'], 'adhoc.hour' => ['Hour', 'string'],
+  'demographics.reached_audience_demographics' => ['Reached Audience Demographics', 'number'], 'demographics.engaged_audience_demographics' => ['Engaged Audience Demographics', 'number'],
+  'user.follows_count' => ['Following', 'number'], 'user.media_count' => ['User Media Count', 'number'], 'user.name' => ['User Name', 'string'],
+  'user.username' => ['User Account Name', 'string'], 'user.profile_picture_url' => ['User Profile Picture URL', 'string_url_image'], 'user.biography' => ['User Biography', 'string'],
 ];
 const FB_DAILY = ['adhoc._daily', 'insights.campaign_id', 'insights.campaign_name', 'insights.objective', 'insights.ad_name', 'creative.instagram_permalink_url', 'insights.spend',
   'insights.impressions', 'insights.reach', 'actions.post_engagement', 'actions.post_reaction', 'actions.comment', 'actions.onsite_conversion.post_save', 'actions.post',
@@ -167,11 +179,17 @@ function plan_jobs(array $c, bool $full): array {
   if (!$full) $months = array_slice($months, -2);
   $since = $months[0] . '-01';
   $J = [];
-  $J[] = ['t' => 'fb_daily', 's' => $since, 'u' => $yday, 'label' => 'Meta Ads: dia a dia'];
-  foreach (['account' => 'alcance do mês', 'campaign' => 'alcance por campanha', 'ad' => 'alcance por anúncio', 'age_gender' => 'idade e gênero', 'placement' => 'posicionamentos'] as $k => $l)
-    $J[] = ['t' => 'fb_m_' . $k, 's' => $since, 'u' => $yday, 'label' => 'Meta Ads: ' . $l];
+  $social = ($c['panel'] ?? '') === 'social';
+  if (!empty($c['fb_account_id'])) {
+    $J[] = ['t' => 'fb_daily', 's' => $since, 'u' => $yday, 'label' => 'Meta Ads: dia a dia'];
+    foreach (['account' => 'alcance do mês', 'campaign' => 'alcance por campanha', 'ad' => 'alcance por anúncio', 'age_gender' => 'idade e gênero', 'placement' => 'posicionamentos'] as $k => $l)
+      $J[] = ['t' => 'fb_m_' . $k, 's' => $since, 'u' => $yday, 'label' => 'Meta Ads: ' . $l];
+  }
   if (!empty($c['ig_account_id'])) {
-    $J[] = ['t' => 'ig_media', 's' => $since, 'u' => $yday, 'label' => 'Instagram: posts'];
+    // posts: no cadastro, todo o período; na atualização, os últimos 90 dias (as métricas dos posts continuam crescendo)
+    $ms = $full ? $since : max($since, date('Y-m-d', strtotime($yday . ' -89 days')));
+    if ($social && !$full) { [$allm] = report_months($c); $ms = max($allm[0] . '-01', date('Y-m-d', strtotime($yday . ' -89 days'))); }
+    $J[] = ['t' => 'ig_media', 's' => $ms, 'u' => $yday, 'label' => 'Instagram: posts'];
     foreach ($months as $m) {
       $first = $m . '-01';
       $last = date('Y-m-t', strtotime($first));
@@ -183,7 +201,22 @@ function plan_jobs(array $c, bool $full): array {
       if (substr($last, 8) === '31' && $last <= $yday) {
         $J[] = ['t' => 'ig_m31', 'm' => $m, 's' => $last, 'u' => $last, 'label' => "Instagram: dia 31 de $nm"];
         $J[] = ['t' => 'ig_m31_fol', 'm' => $m, 's' => $last, 'u' => $last, 'label' => "Instagram: seguidores no dia 31 de $nm"];
+        if ($social) $J[] = ['t' => 'ig_m31_pv', 'm' => $m, 's' => $last, 'u' => $last, 'label' => "Instagram: visitas ao perfil no dia 31 de $nm"];
       }
+      if ($social) $J[] = ['t' => 'ig_m_pv', 'm' => $m, 's' => $first, 'u' => $u, 'label' => "Instagram: visitas ao perfil em $nm", 'first' => true];
+    }
+    if ($social) {
+      $p30 = [date('Y-m-d', strtotime($yday . ' -29 days')), $yday]; $p60 = [date('Y-m-d', strtotime($yday . ' -59 days')), date('Y-m-d', strtotime($yday . ' -30 days'))];
+      foreach (['last30' => [$p30, 'últimos 30 dias'], 'prev30' => [$p60, '30 dias anteriores']] as $kind => [$r, $l]) {
+        $J[] = ['t' => 'ig_p', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: $l"];
+        $J[] = ['t' => 'ig_p_eng', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: contas engajadas, $l"];
+        $J[] = ['t' => 'ig_p_fol', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: seguidores, $l"];
+        $J[] = ['t' => 'ig_p_pv', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: visitas ao perfil, $l"];
+      }
+      $J[] = ['t' => 'ig_online', 's' => date('Y-m-d', strtotime($yday . ' -6 days')), 'u' => $yday, 'label' => 'Instagram: horários dos seguidores', 'soft' => true];
+      foreach (['reached' => 'alcançado', 'engaged' => 'que engajou'] as $kind => $l) foreach (['age_gender' => 'idade e gênero', 'city' => 'cidades', 'country' => 'países'] as $dim => $dl)
+        $J[] = ['t' => 'ig_aud', 'k' => $kind, 'd' => $dim, 's' => $p30[0], 'u' => $p30[1], 'label' => "Instagram: público $l ($dl)", 'soft' => true];
+      $J[] = ['t' => 'ig_stories', 's' => date('Y-m-d', strtotime($yday . ' -1 days')), 'u' => date('Y-m-d'), 'label' => 'Instagram: stories', 'soft' => true];
     }
     foreach (['age_gender' => 'idade e gênero', 'city' => 'cidades', 'country' => 'países', 'profile' => 'total de seguidores'] as $k => $l)
       $J[] = ['t' => 'ig_' . $k, 's' => $yday, 'u' => $yday, 'label' => 'Instagram: ' . $l];
@@ -246,18 +279,95 @@ function run_job(array $c, array $j): int {
     $pdo->commit(); return count($rs);
   }
   if (!$ig) return 0;
-  if ($t === 'ig_media') {
-    $rs = stract_extract(payload($c, 'instagram', ['media.timestamp', 'media.id', 'media.media_product_type', 'media.media_type', 'media.caption', 'media.permalink',
-      'media_insights.reach', 'media_insights.views', 'media_insights.likes', 'media_insights.comments', 'media_insights.saved', 'media_insights.shares', 'media_insights.total_interactions'], $j['s'], $j['u']));
-    $up = db()->prepare('REPLACE INTO ig_media (ig_account_id, media_id, published_at, product_type, media_type, caption, permalink, reach, views, likes, comments, saves, shares, interactions) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  if ($t === 'ig_media' || $t === 'ig_stories') {
+    $fields = ['media.timestamp', 'media.id', 'media.media_product_type', 'media.media_type', 'media.caption', 'media.permalink', 'adhoc.thumbnail_or_image',
+      'media_insights.reach', 'media_insights.views', 'media_insights.likes', 'media_insights.comments', 'media_insights.saved', 'media_insights.shares', 'media_insights.total_interactions',
+      'media_insights.reposts', 'media_insights.follows', 'media_insights.profile_visits', 'media_insights.reels_skip_rate', 'media_insights.ig_reels_avg_watch_time',
+      'media_insights.ig_reels_video_view_total_time', 'media_insights.crossposted_views', 'media_insights.replies', 'media_insights.link_clicks'];
+    $rs = stract_extract(payload($c, 'instagram', $fields, $j['s'], $j['u']));
+    $up = db()->prepare('INSERT INTO ig_media (ig_account_id, media_id, published_at, product_type, media_type, caption, permalink, reach, views, likes, comments, saves, shares, interactions,
+      thumb, reposts, follows, profile_visits, skip_rate, avg_watch, watch_total, crossposted, replies, link_clicks) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+      ON DUPLICATE KEY UPDATE published_at=VALUES(published_at), product_type=VALUES(product_type), media_type=VALUES(media_type), caption=VALUES(caption), permalink=VALUES(permalink),
+      reach=VALUES(reach), views=VALUES(views), likes=VALUES(likes), comments=VALUES(comments), saves=VALUES(saves), shares=VALUES(shares), interactions=VALUES(interactions),
+      thumb=COALESCE(VALUES(thumb), thumb), reposts=VALUES(reposts), follows=VALUES(follows), profile_visits=VALUES(profile_visits), skip_rate=VALUES(skip_rate), avg_watch=VALUES(avg_watch),
+      watch_total=VALUES(watch_total), crossposted=VALUES(crossposted), replies=VALUES(replies), link_clicks=VALUES(link_clicks)');
+    $stories = [];
     foreach ($rs as $r) {
       if (empty($r['media.id']) || empty($r['media.timestamp'])) continue;
+      $pt = mb_substr((string)($r['media.media_product_type'] ?? ''), 0, 20);
+      if ($t === 'ig_stories' && $pt !== 'STORY') continue;
+      if ($pt === 'STORY') $stories[] = (string)$r['media.id'];
       $ts = (new DateTime((string)$r['media.timestamp']))->setTimezone(new DateTimeZone('UTC'));
-      $up->execute([$ig, (string)$r['media.id'], $ts->format('Y-m-d H:i:s'), mb_substr((string)($r['media.media_product_type'] ?? ''), 0, 20), mb_substr((string)($r['media.media_type'] ?? ''), 0, 30), $r['media.caption'] ?? null,
+      $aw = (string)($r['media_insights.ig_reels_avg_watch_time'] ?? '');
+      $awS = preg_match('/^(\d+):(\d+):(\d+)/', $aw, $mm) ? $mm[1] * 3600 + $mm[2] * 60 + $mm[3] : (is_numeric($aw) ? (int)round($aw > 1000 ? $aw / 1000 : $aw) : null);
+      $sk = $r['media_insights.reels_skip_rate'] ?? null;
+      $thumb = (string)($r['adhoc.thumbnail_or_image'] ?? '');
+      $up->execute([$ig, (string)$r['media.id'], $ts->format('Y-m-d H:i:s'), $pt, mb_substr((string)($r['media.media_type'] ?? ''), 0, 30), $r['media.caption'] ?? null,
         mb_substr((string)($r['media.permalink'] ?? ''), 0, 255), (int)($r['media_insights.reach'] ?? 0), (int)($r['media_insights.views'] ?? 0), (int)($r['media_insights.likes'] ?? 0),
-        (int)($r['media_insights.comments'] ?? 0), (int)($r['media_insights.saved'] ?? 0), (int)($r['media_insights.shares'] ?? 0), (int)($r['media_insights.total_interactions'] ?? 0)]);
+        (int)($r['media_insights.comments'] ?? 0), (int)($r['media_insights.saved'] ?? 0), (int)($r['media_insights.shares'] ?? 0), (int)($r['media_insights.total_interactions'] ?? 0),
+        $thumb !== '' ? mb_substr($thumb, 0, 1000) : null, (int)($r['media_insights.reposts'] ?? 0), (int)($r['media_insights.follows'] ?? 0), (int)($r['media_insights.profile_visits'] ?? 0),
+        ($sk === null || $sk === '') ? null : (float)$sk, $awS, isset($r['media_insights.ig_reels_video_view_total_time']) ? (int)$r['media_insights.ig_reels_video_view_total_time'] : null,
+        (int)($r['media_insights.crossposted_views'] ?? 0), (int)($r['media_insights.replies'] ?? 0), (int)($r['media_insights.link_clicks'] ?? 0)]);
+      if ($thumb !== '') save_thumb((string)$r['media.id'], $thumb);
+    }
+    if ($t === 'ig_stories' && $stories) {
+      try {
+        $nv = stract_extract(payload($c, 'instagram', ['media.id', 'breakdowns.story_navigation_action_type', 'media_insights.navigation'], $j['s'], $j['u']));
+        $by = []; foreach ($nv as $r) { $id = (string)($r['media.id'] ?? ''); if (in_array($id, $stories, true)) $by[$id][(string)$r['breakdowns.story_navigation_action_type']] = (int)$r['media_insights.navigation']; }
+        foreach ($by as $id => $v) q('UPDATE ig_media SET nav = ? WHERE ig_account_id = ? AND media_id = ?', [json_encode($v), $ig, $id]);
+      } catch (Throwable $e) {}
     }
     return count($rs);
+  }
+  if ($t === 'ig_p' || $t === 'ig_p_eng' || $t === 'ig_p_fol' || $t === 'ig_p_pv') {
+    $k = $j['k'];
+    q('INSERT INTO ig_period (ig_account_id, kind, since, until) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE since=VALUES(since), until=VALUES(until)', [$ig, $k, $j['s'], $j['u']]);
+    if ($t === 'ig_p') {
+      $r = stract_extract(payload($c, 'instagram', array_merge(['user_insights.reach'], IG_SUM), $j['s'], $j['u']))[0] ?? [];
+      q('UPDATE ig_period SET reach=?, views=?, interactions=?, likes=?, comments=?, shares=?, saves=? WHERE ig_account_id=? AND kind=?',
+        [(int)($r['user_insights.reach'] ?? 0), (int)($r['user_insights.views'] ?? 0), (int)($r['user_insights.total_interactions'] ?? 0), (int)($r['user_insights.likes'] ?? 0),
+         (int)($r['user_insights.comments'] ?? 0), (int)($r['user_insights.shares'] ?? 0), (int)($r['user_insights.saves'] ?? 0), $ig, $k]);
+    } elseif ($t === 'ig_p_eng') {
+      $r = stract_extract(payload($c, 'instagram', ['user_insights.accounts_engaged'], $j['s'], $j['u']))[0] ?? [];
+      q('UPDATE ig_period SET engaged=? WHERE ig_account_id=? AND kind=?', [(int)($r['user_insights.accounts_engaged'] ?? 0), $ig, $k]);
+    } elseif ($t === 'ig_p_pv') {
+      $r = stract_extract(payload($c, 'instagram', ['user_insights.profile_views'], $j['s'], $j['u']))[0] ?? [];
+      q('UPDATE ig_period SET profile_views=? WHERE ig_account_id=? AND kind=?', [(int)($r['user_insights.profile_views'] ?? 0), $ig, $k]);
+    } else {
+      $rs = stract_extract(payload($c, 'instagram', ['breakdowns.follow_type', 'user_insights.follows_and_unfollows'], $j['s'], $j['u']));
+      $f = 0; $u = 0; foreach ($rs as $r) { $v = (int)($r['user_insights.follows_and_unfollows'] ?? 0); if (($r['breakdowns.follow_type'] ?? '') === 'FOLLOWER') $f += $v; else $u += $v; }
+      q('UPDATE ig_period SET follows=?, unfollows=? WHERE ig_account_id=? AND kind=?', [$f, $u, $ig, $k]);
+    }
+    return 1;
+  }
+  if ($t === 'ig_online') {
+    $rs = stract_extract(payload($c, 'instagram', ['adhoc.daily', 'adhoc.hour', 'user_insights.online_followers'], $j['s'], $j['u']));
+    $pt = new DateTimeZone('America/Los_Angeles'); $br = new DateTimeZone('America/Sao_Paulo');   // o Instagram informa a hora no fuso do Pacífico
+    foreach ($rs as $r) {
+      if (empty($r['adhoc.daily'])) continue;
+      $d = (new DateTime(substr((string)$r['adhoc.daily'], 0, 10) . ' ' . substr((string)($r['adhoc.hour'] ?? '00:00'), 0, 5), $pt))->setTimezone($br);
+      q('REPLACE INTO ig_online (ig_account_id, date, hour, followers) VALUES (?,?,?,?)', [$ig, $d->format('Y-m-d'), (int)$d->format('G'), (int)($r['user_insights.online_followers'] ?? 0)]);
+    }
+    return count($rs);
+  }
+  if ($t === 'ig_aud') {
+    $metric = $j['k'] === 'engaged' ? 'demographics.engaged_audience_demographics' : 'demographics.reached_audience_demographics';
+    $dims = ['age_gender' => ['breakdowns.age', 'breakdowns.gender'], 'city' => ['breakdowns.city'], 'country' => ['breakdowns.country']][$j['d']];
+    $rs = stract_extract(payload($c, 'instagram', array_merge($dims, [$metric]), $j['s'], $j['u']));
+    q('DELETE FROM ig_audience WHERE ig_account_id = ? AND kind = ? AND dim = ?', [$ig, $j['k'], $j['d']]);
+    foreach ($rs as $r) {
+      $k1 = (string)($r[$dims[0]] ?? ''); if ($j['d'] === 'country') $k1 = COUNTRY_PT[$k1] ?? $k1;
+      q('INSERT INTO ig_audience (ig_account_id, kind, dim, k1, k2, value) VALUES (?,?,?,?,?,?)', [$ig, $j['k'], $j['d'], mb_substr($k1, 0, 120), (string)($r[$dims[1] ?? ''] ?? ''), (int)($r[$metric] ?? 0)]);
+    }
+    return count($rs);
+  }
+  if ($t === 'ig_m_pv' || $t === 'ig_m31_pv') {
+    $m = $j['m'];
+    $r = stract_extract(payload($c, 'instagram', ['user_insights.profile_views'], $j['s'], $j['u']))[0] ?? [];
+    q('INSERT IGNORE INTO ig_monthly (ig_account_id, month) VALUES (?, ?)', [$ig, $m]);
+    if ($t === 'ig_m_pv') q('UPDATE ig_monthly SET profile_views=? WHERE ig_account_id=? AND month=?', [(int)($r['user_insights.profile_views'] ?? 0), $ig, $m]);
+    else q('UPDATE ig_monthly SET profile_views=profile_views+? WHERE ig_account_id=? AND month=?', [(int)($r['user_insights.profile_views'] ?? 0), $ig, $m]);
+    return 1;
   }
   $m = $j['m'] ?? null;
   $ensure = function () use ($ig, $m) { q('INSERT IGNORE INTO ig_monthly (ig_account_id, month) VALUES (?, ?)', [$ig, $m]); };
@@ -309,11 +419,41 @@ function run_job(array $c, array $j): int {
     $pdo->commit(); return count($rs);
   }
   if ($t === 'ig_profile') {
-    $r = stract_extract(payload($c, 'instagram', ['user.followers_count'], $j['s'], $j['u']))[0] ?? null;
-    if ($r) q('REPLACE INTO ig_profile (ig_account_id, followers_count) VALUES (?, ?)', [$ig, (int)$r['user.followers_count']]);
+    $r = stract_extract(payload($c, 'instagram', ['user.username', 'user.followers_count', 'user.follows_count', 'user.media_count', 'user.name', 'user.profile_picture_url', 'user.biography'], $j['s'], $j['u']))[0] ?? null;
+    if ($r) {
+      $pic = (string)($r['user.profile_picture_url'] ?? '');
+      q('REPLACE INTO ig_profile (ig_account_id, followers_count, following, media_count, name, picture, bio) VALUES (?,?,?,?,?,?,?)',
+        [$ig, (int)$r['user.followers_count'], (int)($r['user.follows_count'] ?? 0), (int)($r['user.media_count'] ?? 0), mb_substr((string)($r['user.name'] ?? ''), 0, 160), $pic ? mb_substr($pic, 0, 1000) : null, $r['user.biography'] ?? null]);
+      if ($pic) save_thumb('perfil_' . $ig, $pic, true);
+    }
     return 1;
   }
   return 0;
+}
+
+// ---------- miniaturas ----------
+// Os links de imagem do Instagram expiram; guardamos uma cópia em thumbs/<id>.jpg.
+function thumb_dir(): string { $d = __DIR__ . '/../thumbs'; if (!is_dir($d)) @mkdir($d, 0755, true); return $d; }
+function save_thumb(string $id, string $url, bool $refresh = false): void {
+  if (!preg_match('/^[A-Za-z0-9_]+$/', $id) || !preg_match('#^https://#', $url)) return;
+  $f = thumb_dir() . '/' . $id . '.jpg';
+  if (!$refresh && is_file($f) && filesize($f) > 500) return;
+  $ch = curl_init($url);
+  curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => 20, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_USERAGENT => 'Mozilla/5.0 BusDigitalPainel']);
+  $img = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $type = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE); curl_close($ch);
+  if ($img === false || $code !== 200 || strlen((string)$img) < 500 || stripos($type, 'image') === false) return;
+  // reduz para no máximo 480px de largura quando o GD estiver disponível
+  if (function_exists('imagecreatefromstring') && ($src = @imagecreatefromstring($img))) {
+    $w = imagesx($src); $h = imagesy($src);
+    if ($w > 480) { $nh = (int)round($h * 480 / $w); $dst = imagecreatetruecolor(480, $nh); imagecopyresampled($dst, $src, 0, 0, 0, 0, 480, $nh, $w, $h); ob_start(); imagejpeg($dst, null, 82); $img = ob_get_clean(); imagedestroy($dst); }
+    imagedestroy($src);
+  }
+  @file_put_contents($f, $img);
+}
+function thumb_url(string $id, ?string $remote): ?string {
+  $f = __DIR__ . '/../thumbs/' . $id . '.jpg';
+  if (preg_match('/^[A-Za-z0-9_]+$/', $id) && is_file($f)) return base_url('thumbs/' . $id . '.jpg') . '?v=' . filemtime($f);
+  return $remote ?: null;
 }
 
 // ---------- fila (o admin roda um passo por chamada; a rotina diária roda tudo) ----------
@@ -335,10 +475,10 @@ function queue_step(array $c): array {
     run_job($c, $job);
   } catch (StractError $e) {
     if ($e->wait) return ['done' => false, 'i' => $qq['i'], 'total' => $total, 'label' => $job['label'], 'wait' => $e->wait];
-    $qq['errors'][] = $job['label'] . ': ' . $e->getMessage();
+    if (empty($job['soft'])) $qq['errors'][] = $job['label'] . ': ' . $e->getMessage();
   } catch (Throwable $e) {
     if (db()->inTransaction()) db()->rollBack();
-    $qq['errors'][] = $job['label'] . ': ' . $e->getMessage();
+    if (empty($job['soft'])) $qq['errors'][] = $job['label'] . ': ' . $e->getMessage();
   }
   $qq['i']++;
   queue_save($id, $qq);

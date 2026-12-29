@@ -58,18 +58,21 @@ if ($path === '' || $path === 'admin' || $path === 'admin/step') {
       'color_accent' => preg_match('/^#[0-9a-fA-F]{6}$/', $_POST['color_accent'] ?? '') ? $_POST['color_accent'] : '#e59601',
       'start_month' => preg_match('/^\d{4}-\d{2}$/', $_POST['start_month'] ?? '') ? $_POST['start_month'] : null,
       'focus' => in_array($_POST['focus'] ?? '', ['whatsapp', 'instagram', 'balanced'], true) ? $_POST['focus'] : null,
+      'panel' => ($_POST['panel'] ?? '') === 'social' ? 'social' : 'midia',
       'active' => ($_POST['active'] ?? '1') === '1' ? 1 : 0,
     ];
     if (!$f['ig_account_id'] && $f['ig_username']) $f['ig_account_id'] = ig_id_from_username($f['ig_username']);
     $igMissing = $f['ig_username'] && !$f['ig_account_id'];
-    if ($name === '' || $slug === '' || in_array($slug, ['admin'], true) || $f['fb_account_id'] === '') $msg = '!Preencha o nome e o ID da conta de anúncios.';
+    if ($name === '' || $slug === '' || in_array($slug, ['admin', 'thumbs'], true)) $msg = '!Preencha o nome do cliente.';
+    elseif ($f['panel'] === 'midia' && $f['fb_account_id'] === '') $msg = '!Preencha a conta de anúncios (ou escolha o painel de social media).';
+    elseif ($f['panel'] === 'social' && !$f['ig_account_id']) $msg = '!O painel de social media precisa do @ do Instagram conectado no Stract.';
     else {
       $id = (int)($_POST['id'] ?? 0);
       $dup = q1('SELECT id FROM clients WHERE slug = ? AND id <> ?', [$slug, $id]);
       if ($dup) $msg = '!Já existe um cliente com esse endereço de link.';
-      elseif ($id) { $f['id'] = $id; q('UPDATE clients SET name=:name, slug=:slug, fb_account_id=:fb_account_id, ig_account_id=:ig_account_id, ig_username=:ig_username, currency=:currency, color_primary=:color_primary, color_accent=:color_accent, start_month=:start_month, focus=:focus, active=:active WHERE id=:id', $f); $msg = 'Cliente atualizado.' . ($igMissing ? ' Não achei o @ na lista do Stract; confira se o perfil está conectado lá.' : ''); }
+      elseif ($id) { $f['id'] = $id; q('UPDATE clients SET name=:name, slug=:slug, fb_account_id=:fb_account_id, ig_account_id=:ig_account_id, ig_username=:ig_username, currency=:currency, color_primary=:color_primary, color_accent=:color_accent, start_month=:start_month, focus=:focus, panel=:panel, active=:active WHERE id=:id', $f); $msg = 'Cliente atualizado.' . ($igMissing ? ' Não achei o @ na lista do Stract; confira se o perfil está conectado lá.' : ''); }
       else {
-        q('INSERT INTO clients (name, slug, fb_account_id, ig_account_id, ig_username, currency, color_primary, color_accent, start_month, focus, active) VALUES (:name,:slug,:fb_account_id,:ig_account_id,:ig_username,:currency,:color_primary,:color_accent,:start_month,:focus,:active)', $f);
+        q('INSERT INTO clients (name, slug, fb_account_id, ig_account_id, ig_username, currency, color_primary, color_accent, start_month, focus, panel, active) VALUES (:name,:slug,:fb_account_id,:ig_account_id,:ig_username,:currency,:color_primary,:color_accent,:start_month,:focus,:panel,:active)', $f);
         $nc = q1('SELECT * FROM clients WHERE slug = ?', [$slug]);
         if (stract_key_set()) { queue_start($nc, true); $_SESSION['flash'] = 'Cliente cadastrado. Buscando os dados no Stract…' . ($igMissing ? ' Não achei o @ na lista do Stract; confira se o perfil está conectado lá.' : ''); header('Location: ' . base_url('admin?run=' . $nc['id'])); exit; }
         $msg = 'Cliente cadastrado. O link já está na lista.' . ($igMissing ? ' Não achei o @ na lista do Stract; confira se o perfil está conectado lá.' : '');
@@ -107,7 +110,9 @@ if ($path === '' || $path === 'admin' || $path === 'admin/step') {
 if (!preg_match('/^[a-z0-9-]+$/', $path)) { http_response_code(404); exit('Página não encontrada.'); }
 $client = q1('SELECT * FROM clients WHERE slug = ? AND active = 1', [$path]);
 if (!$client) { http_response_code(404); exit('Página não encontrada.'); }
-$R = build_report($client);
+ensure_schema();
 $agency = cfg()['agency'] ?? '';
 header('Cache-Control: no-store');
+if (($client['panel'] ?? '') === 'social') { require __DIR__ . '/src/social.php'; $R = build_social($client); require __DIR__ . '/views/social.php'; exit; }
+$R = build_report($client);
 require __DIR__ . '/views/dashboard.php';

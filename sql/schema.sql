@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS clients (
   color_primary CHAR(7) NOT NULL DEFAULT '#0a1464',
   color_accent CHAR(7) NOT NULL DEFAULT '#f6bd2a',
   start_month CHAR(7) NULL,                    -- primeiro mês do painel, ex.: 2026-08 (vazio = últimos 5 meses)
-  focus VARCHAR(20) NULL,                      -- whatsapp, instagram, balanced (vazio = automático pelas campanhas)
+  focus VARCHAR(20) NULL,
+  panel VARCHAR(20) NULL,                      -- midia (anúncios + Instagram) ou social (Instagram orgânico)                      -- whatsapp, instagram, balanced (vazio = automático pelas campanhas)
   active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4;
@@ -78,7 +79,7 @@ CREATE TABLE IF NOT EXISTS fb_monthly_placement (
 CREATE TABLE IF NOT EXISTS ig_monthly (
   ig_account_id VARCHAR(40) NOT NULL, month CHAR(7) NOT NULL,
   reach INT DEFAULT 0, views INT DEFAULT 0, interactions INT DEFAULT 0, likes INT DEFAULT 0, comments INT DEFAULT 0,
-  shares INT DEFAULT 0, saves INT DEFAULT 0, engaged INT DEFAULT 0, follows INT DEFAULT 0, unfollows INT DEFAULT 0,
+  shares INT DEFAULT 0, saves INT DEFAULT 0, engaged INT DEFAULT 0, follows INT DEFAULT 0, unfollows INT DEFAULT 0, profile_views INT DEFAULT 0,
   PRIMARY KEY (ig_account_id, month)
 ) DEFAULT CHARSET=utf8mb4;
 
@@ -88,6 +89,8 @@ CREATE TABLE IF NOT EXISTS ig_media (
   caption TEXT NULL, permalink VARCHAR(255) NULL,
   reach INT DEFAULT 0, views INT DEFAULT 0, likes INT DEFAULT 0, comments INT DEFAULT 0,
   saves INT DEFAULT 0, shares INT DEFAULT 0, interactions INT DEFAULT 0,
+  thumb VARCHAR(1000) NULL, reposts INT DEFAULT 0, follows INT DEFAULT 0, profile_visits INT DEFAULT 0, skip_rate DECIMAL(6,2) NULL,
+  avg_watch INT NULL, watch_total BIGINT NULL, crossposted INT DEFAULT 0, replies INT DEFAULT 0, link_clicks INT DEFAULT 0, nav TEXT NULL,
   PRIMARY KEY (ig_account_id, media_id)
 ) DEFAULT CHARSET=utf8mb4;
 
@@ -102,7 +105,8 @@ CREATE TABLE IF NOT EXISTS ig_followers_city (
   ig_account_id VARCHAR(40) NOT NULL, city VARCHAR(120) NOT NULL, followers INT DEFAULT 0
 ) DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS ig_profile (
-  ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, followers_count INT DEFAULT 0, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  ig_account_id VARCHAR(40) NOT NULL PRIMARY KEY, followers_count INT DEFAULT 0, following INT DEFAULT 0, media_count INT DEFAULT 0,
+  name VARCHAR(160) NULL, picture VARCHAR(1000) NULL, bio TEXT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) DEFAULT CHARSET=utf8mb4;
 
 -- Configurações do app (senha do admin criada no primeiro acesso)

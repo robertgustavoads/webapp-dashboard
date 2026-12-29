@@ -1,3 +1,4 @@
 config.php
 *.sqlite
 .ftp-deploy-sync-state.json
+thumbs/

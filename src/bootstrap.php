@@ -79,6 +79,15 @@ function ensure_schema(): void {
     try { db()->exec("ALTER TABLE clients ADD COLUMN focus VARCHAR(20) NULL"); } catch (Throwable $e) {}
     q("REPLACE INTO settings (k, v) VALUES ('schema_v', '6')");
   }
+  if ($v < 7) {
+    // painel de social media (Instagram orgânico)
+    foreach (["ALTER TABLE clients ADD COLUMN panel VARCHAR(20) NULL",
+      "ALTER TABLE ig_media ADD COLUMN thumb VARCHAR(1000) NULL, ADD COLUMN reposts INT DEFAULT 0, ADD COLUMN follows INT DEFAULT 0, ADD COLUMN profile_visits INT DEFAULT 0, ADD COLUMN skip_rate DECIMAL(6,2) NULL, ADD COLUMN avg_watch INT NULL, ADD COLUMN watch_total BIGINT NULL, ADD COLUMN crossposted INT DEFAULT 0, ADD COLUMN replies INT DEFAULT 0, ADD COLUMN link_clicks INT DEFAULT 0, ADD COLUMN nav TEXT NULL",
+      "ALTER TABLE ig_monthly ADD COLUMN profile_views INT DEFAULT 0",
+      "ALTER TABLE ig_profile ADD COLUMN following INT DEFAULT 0, ADD COLUMN media_count INT DEFAULT 0, ADD COLUMN name VARCHAR(160) NULL, ADD COLUMN picture VARCHAR(1000) NULL, ADD COLUMN bio TEXT NULL"] as $st) { try { db()->exec($st); } catch (Throwable $e) {} }
+    run_sql_file(__DIR__ . '/../sql/schema_social.sql');
+    q("REPLACE INTO settings (k, v) VALUES ('schema_v', '7')");
+  }
 }
 
 // Listas de contas do Stract (vazias até a extração de contas rodar)
