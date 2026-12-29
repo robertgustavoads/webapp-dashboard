@@ -110,14 +110,15 @@ td.tc{white-space:normal;min-width:240px}.tcw{display:flex;gap:10px;align-items:
 .hi .pcard .lbl{font-size:12px;font-weight:700;color:var(--acc);text-transform:uppercase;letter-spacing:.03em}
 .hi .pcard .big{font:800 22px Outfit,sans-serif}
 dialog{position:fixed;overflow:auto;max-height:92vh;border:0;border-radius:16px;padding:0;max-width:min(760px,94vw);width:100%;box-shadow:0 20px 60px #0007}
+dialog .thumb .hook{display:none}
 dialog::backdrop{background:rgba(10,12,30,.6)}
-.dlg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:0}
-.dlg .thumb{aspect-ratio:4/5;height:100%}
+.dlg{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0;overflow:hidden;border-radius:16px}
+.dlg .thumb{aspect-ratio:auto;width:100%;height:100%;min-height:350px;background-size:cover;background-position:center}
 .dlg .in{padding:18px 20px 20px}.dlg h3{margin:0 0 4px}.dlg .cap2{font-size:13px;color:var(--mut);max-height:7.5em;overflow:auto;white-space:pre-line;margin:8px 0 12px}
 .dlg .mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dlg .mg div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mut)}.dlg .mg b{display:block;font:700 17px Outfit,sans-serif;color:var(--ink)}
 dialog .x{position:absolute;z-index:2;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;cursor:pointer}
-@media(max-width:640px){.dlg{grid-template-columns:minmax(0,1fr)}.dlg .thumb{aspect-ratio:16/11}.dlg .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.dlg{grid-template-columns:minmax(0,1fr)}.dlg .thumb{min-height:0;height:auto;aspect-ratio:4/3}.dlg .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .heat{display:grid;grid-template-columns:3.2em repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--mut);margin-top:10px}
 .heat div{aspect-ratio:1;border-radius:3px}.heat .hl{aspect-ratio:auto;display:flex;align-items:center}
 .heat .hh{aspect-ratio:auto;text-align:center}
@@ -146,7 +147,7 @@ const sg=v=>(v>0?'+':v<0?'−':'')+n(Math.abs(v));
 const P2=x=>String(x).padStart(2,'0'),dmy=s=>s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4),dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
 const toD=s=>new Date(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))),iso=d=>d.getUTCFullYear()+'-'+P2(d.getUTCMonth()+1)+'-'+P2(d.getUTCDate());
 const add=(s,k)=>{const d=toD(s);d.setUTCDate(d.getUTCDate()+k);return iso(d)},monthEnd=s=>{const d=toD(s.slice(0,7)+'-01');d.setUTCMonth(d.getUTCMonth()+1);d.setUTCDate(0);return iso(d)};
-const tm=s=>{if(s==null)return '—';s=Math.round(s);const m=Math.floor(s/60);return m?m+'min '+P2(s%60)+'s':s+'s'},hrs=ms=>{if(!ms)return '—';const s=ms/1000,h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+'h '+m+'min':m+'min'};
+const tm=s=>{if(s==null)return '—';s=Math.round(s);const m=Math.floor(s/60);return m?m+'min '+P2(s%60)+'s':s+'s'},hrs=ms=>{if(!ms)return '—';const s=ms/1000;if(s<60)return Math.round(s)+'s';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?h+'h '+m+'min':m+'min'};
 const view=document.getElementById('view'),dlg=document.getElementById('dlg');let ros=[];
 const css=getComputedStyle(document.documentElement),GOLD=css.getPropertyValue('--gold').trim()||'#f6bd2a',dark={grid:'rgba(255,255,255,.14)',c1:GOLD,c2:'#9ec5ff',tx:'rgba(255,255,255,.78)'};
 const FMT={reels:'Reels',carrossel:'Carrossel',imagem:'Imagem',video:'Vídeo',story:'Story'};
@@ -207,7 +208,7 @@ function openPost(id){const p=POSTS.concat(STO).find(x=>x.id==id);if(!p)return;c
  dlg.innerHTML=`<div class="dlg">${thumbDiv(p)}<div class="in"><span class="tag">${FMT[p.f]} · ${dmy(p.d)} às ${p.d.slice(11)}</span><h3 style="margin-top:8px">${esc(firstLine(p.cap)).slice(0,120)}</h3>
  <div class="cap2">${esc(p.cap)}</div><div class="mg">${M.map(x=>`<div><b>${x[1]}</b>${x[0]}</div>`).join('')}</div>
  <p style="margin:14px 0 0"><a href="${safe(p.url)}" target="_blank" rel="noopener">Abrir no Instagram ↗</a></p></div></div><button class="x" aria-label="Fechar">×</button>`;
- dlg.querySelector('.x').onclick=()=>dlg.close();dlg.showModal()}
+ const x=dlg.querySelector('.x');x.onclick=()=>dlg.close();dlg.showModal();x.focus();dlg.scrollTop=0}
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const wireCards=root=>root.querySelectorAll('.pcard').forEach(b=>b.addEventListener('click',()=>openPost(b.dataset.id)));
 
