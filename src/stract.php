@@ -306,7 +306,7 @@ function run_job(array $c, array $j): int {
         mb_substr((string)($r['media.permalink'] ?? ''), 0, 255), (int)($r['media_insights.reach'] ?? 0), (int)($r['media_insights.views'] ?? 0), (int)($r['media_insights.likes'] ?? 0),
         (int)($r['media_insights.comments'] ?? 0), (int)($r['media_insights.saved'] ?? 0), (int)($r['media_insights.shares'] ?? 0), (int)($r['media_insights.total_interactions'] ?? 0),
         $thumb !== '' ? mb_substr($thumb, 0, 1000) : null, (int)($r['media_insights.reposts'] ?? 0), (int)($r['media_insights.follows'] ?? 0), (int)($r['media_insights.profile_visits'] ?? 0),
-        ($sk === null || $sk === '') ? null : (float)$sk, $awS, isset($r['media_insights.ig_reels_video_view_total_time']) ? (int)$r['media_insights.ig_reels_video_view_total_time'] : null,
+        ($sk === null || $sk === '' || $pt !== 'REELS') ? null : (float)$sk, $awS, isset($r['media_insights.ig_reels_video_view_total_time']) ? (int)$r['media_insights.ig_reels_video_view_total_time'] : null,
         (int)($r['media_insights.crossposted_views'] ?? 0), (int)($r['media_insights.replies'] ?? 0), (int)($r['media_insights.link_clicks'] ?? 0)]);
       if ($thumb !== '') save_thumb((string)$r['media.id'], $thumb);
     }

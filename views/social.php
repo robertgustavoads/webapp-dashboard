@@ -151,7 +151,7 @@ const tm=s=>{if(s==null)return '—';s=Math.round(s);const m=Math.floor(s/60);re
 const view=document.getElementById('view'),dlg=document.getElementById('dlg');let ros=[];
 const css=getComputedStyle(document.documentElement),GOLD=css.getPropertyValue('--gold').trim()||'#f6bd2a',dark={grid:'rgba(255,255,255,.14)',c1:GOLD,c2:'#9ec5ff',tx:'rgba(255,255,255,.78)'};
 const FMT={reels:'Reels',carrossel:'Carrossel',imagem:'Imagem',video:'Vídeo',story:'Story'};
-const er=p=>p.reach?p.inter/p.reach:null,hook=p=>p.skip==null?null:Math.max(0,100-p.skip)/100;
+const er=p=>p.reach?p.inter/p.reach:null,hook=p=>p.f!=='reels'||p.skip==null?null:Math.max(0,100-p.skip)/100;
 const hcls=h=>h==null?'':h>=.7?'h-good':h>=.5?'h-mid':'h-bad',hlab=h=>h==null?'':h>=.7?'bom':h>=.5?'médio':'fraco';
 const firstLine=s=>(String(s||'').split('\n').find(x=>x.trim())||'(sem legenda)').trim();
 const kbx=a=>a.map(k=>`<div class="k${k[3]?' hl':''}"><div class="l">${k[0]}</div><div class="num">${k[1]}</div><div class="s">${k[2]||''}</div>${k[4]||''}</div>`).join('');
