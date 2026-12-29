@@ -58,5 +58,5 @@ function build_social(array $c): array {
   }
   foreach (['reached', 'engaged'] as $k) foreach (['city' => 10, 'country' => 8] as $d => $n) $AUD[$k][$d] = array_slice($AUD[$k][$d], 0, $n);
 
-  return ['KEYS' => $months, 'LAST' => $yday, 'PROFILE' => $PROFILE, 'MON' => $MON, 'PER' => $PER, 'POSTS' => $POSTS, 'STORIES' => $STORIES, 'ONLINE' => $ONLINE, 'AUD' => $AUD];
+  return ['KEYS' => $months, 'LAST' => $yday, 'TODAY' => (new DateTime('now', $br))->format('Y-m-d'), 'PROFILE' => $PROFILE, 'MON' => $MON, 'PER' => $PER, 'POSTS' => $POSTS, 'STORIES' => $STORIES, 'ONLINE' => $ONLINE, 'AUD' => $AUD];
 }

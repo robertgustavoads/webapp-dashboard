@@ -135,7 +135,7 @@ dialog .x{position:absolute;z-index:2;top:10px;right:10px;width:40px;height:40px
 <script id="data" type="application/json"><?= $json ?></script>
 <script>
 {
-const P=JSON.parse(document.getElementById('data').textContent),D=P.R,C=P.C,KEYS=D.KEYS,LAST=D.LAST,PR=D.PROFILE,MON=D.MON,PER=D.PER,POSTS=D.POSTS,STO=D.STORIES,AUD=D.AUD;
+const P=JSON.parse(document.getElementById('data').textContent),D=P.R,C=P.C,KEYS=D.KEYS,LAST=D.LAST,TODAY=D.TODAY||D.LAST,PR=D.PROFILE,MON=D.MON,PER=D.PER,POSTS=D.POSTS,STO=D.STORIES,AUD=D.AUD;
 const MNAME=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],WDL=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
 const mi=k=>+k.slice(5,7)-1,MN=k=>MNAME[mi(k)],MC=k=>MN(k)[0].toUpperCase()+MN(k).slice(1),MS=k=>MC(k).slice(0,3);
 const nf=new Intl.NumberFormat('pt-BR'),n=v=>v==null?'—':nf.format(Math.round(v));
@@ -189,8 +189,8 @@ const cur=()=>{if(SEL==='30')return [PER.last30,PER.prev30];const i=MK.indexOf(S
 const perOf=id=>PERIODS.find(p=>p[0]==id);
 
 /* ---------- posts: filtro ---------- */
-const PRE=[['30','Últimos 30 dias',()=>[add(LAST,-29),LAST]],['90','Últimos 90 dias',()=>[add(LAST,-89),LAST]],['mes','Este mês',()=>[LAST.slice(0,7)+'-01',LAST]],
- ['ant','Mês passado',()=>{const a=add(LAST.slice(0,7)+'-01',-1).slice(0,7)+'-01';return [a,monthEnd(a)]}],['tudo','Todos',()=>[KEYS[0]+'-01',LAST]]];
+const PRE=[['30','Últimos 30 dias',()=>[add(TODAY,-29),TODAY]],['90','Últimos 90 dias',()=>[add(TODAY,-89),TODAY]],['mes','Este mês',()=>[TODAY.slice(0,7)+'-01',TODAY]],
+ ['ant','Mês passado',()=>{const a=add(TODAY.slice(0,7)+'-01',-1).slice(0,7)+'-01';return [a,monthEnd(a)]}],['tudo','Todos',()=>[KEYS[0]+'-01',TODAY]]];
 let PF={p:'90',a:null,b:null,f:'todos',s:'d'};const setP=p=>{const x=PRE.find(q=>q[0]==p);if(x){const[a,b]=x[2]();PF.p=p;PF.a=a;PF.b=b}};setP('90');
 const inR=(p,a,b)=>p.d.slice(0,10)>=a&&p.d.slice(0,10)<=b;
 const SORTS=[['d','Mais recentes',p=>p.d],['reach','Alcance',p=>p.reach],['views','Visualizações',p=>p.views],['inter','Interações',p=>p.inter],['er','Taxa de engajamento',er],['saves','Salvamentos',p=>p.saves],['shares','Compartilhamentos',p=>p.shares],['follows','Seguidores ganhos',p=>p.follows],['hook','Hook (Reels)',hook],['aw','Tempo médio (Reels)',p=>p.aw]];
@@ -214,17 +214,17 @@ const wireCards=root=>root.querySelectorAll('.pcard').forEach(b=>b.addEventListe
 /* ---------- navegação ---------- */
 const TABS=[['geral','Visão geral'],['posts','Posts'],['reels','Reels']].concat(STO.length?[['stories','Stories']]:[]).concat([['publico','Público']]);
 document.getElementById('navw').insertAdjacentHTML('beforeend',TABS.map(t=>`<a href="#${t[0]}">${t[1]}</a>`).join(''));
-document.getElementById('foot').innerHTML=`<b>Fonte:</b> Instagram Insights${PR.user?' (@'+esc(PR.user)+')':''}, extraído via Stract, só conteúdo orgânico. Dados até ${dmy(LAST)}. Alcance e contas engajadas contam pessoas únicas no período; as métricas de cada post são acumuladas desde a publicação. Taxa de engajamento = interações ÷ alcance. Hook = 100% − taxa de pulo do Reels (quem não passou o vídeo nos primeiros segundos); referência: 70% ou mais é bom, de 50% a 70% é médio, abaixo de 50% é fraco. O Instagram não informa visualizações de 3 segundos nem retenção de 25% a 100% para posts orgânicos. Horários em Brasília.`;
+document.getElementById('foot').innerHTML=`<b>Fonte:</b> Instagram Insights${PR.user?' (@'+esc(PR.user)+')':''}, extraído via Stract, só conteúdo orgânico. Números do perfil até ${dmy(LAST)}; posts e stories até ${dmy(TODAY)} (os de hoje ainda estão crescendo). Alcance e contas engajadas contam pessoas únicas no período; as métricas de cada post são acumuladas desde a publicação. Taxa de engajamento = interações ÷ alcance. Hook = 100% − taxa de pulo do Reels (quem não passou o vídeo nos primeiros segundos); referência: 70% ou mais é bom, de 50% a 70% é médio, abaixo de 50% é fraco. O Instagram não informa visualizações de 3 segundos nem retenção de 25% a 100% para posts orgânicos. Horários em Brasília.`;
 const heroTop=()=>`<div class="prof">${PR.pic?`<img src="${safe(PR.pic)}" alt="">`:'<span class="ph"></span>'}<div><b>${esc(PR.name)}</b><span>@${esc(PR.user)}</span><div class="pstats"><span><b>${n(PR.followers)}</b>seguidores</span><span><b>${n(PR.following)}</b>seguindo</span><span><b>${n(PR.media)}</b>posts</span></div></div></div>`;
 const filterBar=()=>`<div class="filt" role="group" aria-label="Período dos posts">${PRE.map(x=>`<button data-pre="${x[0]}" aria-pressed="${PF.p==x[0]}">${x[1]}</button>`).join('')}<button data-pre="custom" aria-pressed="${PF.p=='custom'}">Personalizado</button>
- <span class="dates${PF.p=='custom'?' on':''}"><label>De <input type="date" id="da" value="${PF.a}" max="${LAST}"></label><label>até <input type="date" id="db" value="${PF.b}" max="${LAST}"></label></span></div>
+ <span class="dates${PF.p=='custom'?' on':''}"><label>De <input type="date" id="da" value="${PF.a}" max="${TODAY}"></label><label>até <input type="date" id="db" value="${PF.b}" max="${TODAY}"></label></span></div>
  <p class="per">Posts publicados de ${dmy(PF.a)} a ${dmy(PF.b)}</p>`;
 function wireFilter(){document.querySelectorAll('[data-pre]').forEach(x=>x.addEventListener('click',()=>{if(x.dataset.pre=='custom')PF.p='custom';else setP(x.dataset.pre);route()}));
  const da=document.getElementById('da'),db=document.getElementById('db');[da,db].forEach(el=>el&&el.addEventListener('change',()=>{if(da.value&&db.value){PF.a=da.value<db.value?da.value:db.value;PF.b=da.value<db.value?db.value:da.value;PF.p='custom';route()}}))}
 
 /* ---------- Visão geral ---------- */
 function geral(){if(!SEL)return `<header class="band hero"><div class="wrap">${heroTop()}<h1>Ainda sem dados do perfil</h1><p>Clique em Atualizar no painel de clientes para buscar os dados.</p></div></header>`;
- const [X,Y]=cur(),pp=perOf(SEL),a=pp[2],b=pp[3],posts=POSTS.filter(p=>inR(p,a,b)),net=X.follows-X.unfollows,base=PR.followers-net;
+ const [X,Y]=cur(),pp=perOf(SEL),a=pp[2],b=pp[3],bp=b===LAST?TODAY:b,posts=POSTS.filter(p=>inR(p,a,bp)),net=X.follows-X.unfollows,base=PR.followers-net;
  const erx=X.reach?X.interactions/X.reach:null,ery=Y&&Y.reach?Y.interactions/Y.reach:null;
  const kp=[["Alcance",kil(X.reach),'contas únicas que viram o conteúdo',1,delta(X.reach,Y?.reach)],["Visualizações",kil(X.views),'vezes que o conteúdo apareceu',0,delta(X.views,Y?.views)],
   ["Interações",n(X.interactions),'curtidas, coment., salv., compart.',0,delta(X.interactions,Y?.interactions)],["Taxa de engajamento",pc2(erx),'interações ÷ alcance',0,delta(erx,ery)],
@@ -241,7 +241,7 @@ function geral(){if(!SEL)return `<header class="band hero"><div class="wrap">${h
   <h1>${kil(X.reach)} contas alcançadas e saldo de ${sg(net)} seguidores</h1>
   <div class="kpis4">${kbx(kp)}</div>
  </div></header>
- ${hi.length?`<section class="band"><div class="wrap"><h2>Destaques do período</h2><p class="lede">Os posts publicados de ${dmy(a)} a ${dmy(b)} que mais se destacaram em cada critério.</p>
+ ${hi.length?`<section class="band"><div class="wrap"><h2>Destaques do período</h2><p class="lede">Os posts publicados de ${dmy(a)} a ${dmy(bp)} que mais se destacaram em cada critério.</p>
   <div class="hi">${hi.map(([l,p,t])=>`<button class="pcard" data-id="${esc(p.id)}">${thumbDiv(p)}<span class="body"><span class="lbl">${l}</span><span class="big">${t}</span><span class="cap">${esc(firstLine(p.cap))}</span></span></button>`).join('')}</div></div></section>`:''}
  ${fm.length?`<section class="band alt"><div class="wrap"><h2>Desempenho por formato</h2><p class="lede">Média por post de cada formato publicado no período.</p>
   <div class="scroll"><table class="stack fmtt"><thead><tr><th>Formato</th><th>Posts</th><th>Alcance médio</th><th>Visualizações médias</th><th>Interações médias</th><th>Engajamento médio</th><th>Salvamentos médios</th><th>Compart. médios</th><th>Hook médio</th></tr></thead><tbody>

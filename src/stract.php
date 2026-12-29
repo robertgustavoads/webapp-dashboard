@@ -189,7 +189,7 @@ function plan_jobs(array $c, bool $full): array {
     // posts: no cadastro, todo o período; na atualização, os últimos 90 dias (as métricas dos posts continuam crescendo)
     $ms = $full ? $since : max($since, date('Y-m-d', strtotime($yday . ' -89 days')));
     if ($social && !$full) { [$allm] = report_months($c); $ms = max($allm[0] . '-01', date('Y-m-d', strtotime($yday . ' -89 days'))); }
-    $J[] = ['t' => 'ig_media', 's' => $ms, 'u' => $yday, 'label' => 'Instagram: posts'];
+    $J[] = ['t' => 'ig_media', 's' => $ms, 'u' => date('Y-m-d'), 'label' => 'Instagram: posts'];   // posts até hoje (as métricas do dia ainda crescem)
     foreach ($months as $m) {
       $first = $m . '-01';
       $last = date('Y-m-t', strtotime($first));
