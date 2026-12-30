@@ -131,6 +131,7 @@ const F_TYPES = [
   'media_insights.crossposted_views' => ['Media Insights Crossposted Views', 'number'], 'media_insights.replies' => ['Media Insights Replies', 'number'],
   'media_insights.link_clicks' => ['Media Insights Link Clicks', 'number'], 'media_insights.navigation' => ['Media Insights Navigation', 'number'],
   'breakdowns.story_navigation_action_type' => ['Story Navigation Action Type (Breakdown)', 'string'],
+  'breakdowns.contact_button_type' => ['Contact Button Type (Breakdown)', 'string'], 'user_insights.profile_links_taps' => ['User Insights Profile Links Taps', 'number'],
   'user_insights.profile_views' => ['User Insights Profile Views', 'number'], 'user_insights.online_followers' => ['User Insights Online Followers', 'number'],
   'adhoc.daily' => ['Date', 'date'], 'adhoc.hour' => ['Hour', 'string'],
   'demographics.reached_audience_demographics' => ['Reached Audience Demographics', 'number'], 'demographics.engaged_audience_demographics' => ['Engaged Audience Demographics', 'number'],
@@ -204,6 +205,7 @@ function plan_jobs(array $c, bool $full): array {
         if ($social) $J[] = ['t' => 'ig_m31_pv', 'm' => $m, 's' => $last, 'u' => $last, 'label' => "Instagram: visitas ao perfil no dia 31 de $nm"];
       }
       if ($social) $J[] = ['t' => 'ig_m_pv', 'm' => $m, 's' => $first, 'u' => $u, 'label' => "Instagram: visitas ao perfil em $nm", 'first' => true];
+      if ($social) $J[] = ['t' => 'ig_taps', 'm' => $m, 's' => $first, 'u' => min($last, $yday), 'label' => "Instagram: botões do perfil em $nm", 'soft' => true];
     }
     if ($social) {
       $p30 = [date('Y-m-d', strtotime($yday . ' -29 days')), $yday]; $p60 = [date('Y-m-d', strtotime($yday . ' -59 days')), date('Y-m-d', strtotime($yday . ' -30 days'))];
@@ -212,6 +214,7 @@ function plan_jobs(array $c, bool $full): array {
         $J[] = ['t' => 'ig_p_eng', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: contas engajadas, $l"];
         $J[] = ['t' => 'ig_p_fol', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: seguidores, $l"];
         $J[] = ['t' => 'ig_p_pv', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: visitas ao perfil, $l"];
+        $J[] = ['t' => 'ig_taps', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: botões do perfil, $l", 'soft' => true];
       }
       $J[] = ['t' => 'ig_online', 's' => date('Y-m-d', strtotime($yday . ' -6 days')), 'u' => $yday, 'label' => 'Instagram: horários dos seguidores', 'soft' => true];
       foreach (['reached' => 'alcançado', 'engaged' => 'que engajou'] as $kind => $l) foreach (['age_gender' => 'idade e gênero', 'city' => 'cidades', 'country' => 'países'] as $dim => $dl)
@@ -358,6 +361,20 @@ function run_job(array $c, array $j): int {
     foreach ($rs as $r) {
       $k1 = (string)($r[$dims[0]] ?? ''); if ($j['d'] === 'country') $k1 = COUNTRY_PT[$k1] ?? $k1;
       q('INSERT INTO ig_audience (ig_account_id, kind, dim, k1, k2, value) VALUES (?,?,?,?,?,?)', [$ig, $j['k'], $j['d'], mb_substr($k1, 0, 120), (string)($r[$dims[1] ?? ''] ?? ''), (int)($r[$metric] ?? 0)]);
+    }
+    return count($rs);
+  }
+  if ($t === 'ig_taps') {
+    // toques nos botões de contato do perfil (e-mail, ligar, rota, mensagem...). O link da bio não é informado pela API.
+    $rs = stract_extract(payload($c, 'instagram', ['breakdowns.contact_button_type', 'user_insights.profile_links_taps'], $j['s'], $j['u']));
+    $by = []; foreach ($rs as $r) { $k = (string)($r['breakdowns.contact_button_type'] ?? ''); if ($k === '') continue; $by[$k] = ($by[$k] ?? 0) + (int)($r['user_insights.profile_links_taps'] ?? 0); }
+    $tot = array_sum($by);
+    if (isset($j['k'])) {
+      q('INSERT INTO ig_period (ig_account_id, kind, since, until) VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE since=VALUES(since), until=VALUES(until)', [$ig, $j['k'], $j['s'], $j['u']]);
+      q('UPDATE ig_period SET taps=?, taps_json=? WHERE ig_account_id=? AND kind=?', [$tot, json_encode($by), $ig, $j['k']]);
+    } else {
+      q('INSERT IGNORE INTO ig_monthly (ig_account_id, month) VALUES (?, ?)', [$ig, $j['m']]);
+      q('UPDATE ig_monthly SET taps=?, taps_json=? WHERE ig_account_id=? AND month=?', [$tot, json_encode($by), $ig, $j['m']]);
     }
     return count($rs);
   }

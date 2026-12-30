@@ -88,6 +88,10 @@ function ensure_schema(): void {
     run_sql_file(__DIR__ . '/../sql/schema_social.sql');
     q("REPLACE INTO settings (k, v) VALUES ('schema_v', '7')");
   }
+  if ($v < 8) {
+    foreach (["ALTER TABLE ig_period ADD COLUMN taps INT DEFAULT 0, ADD COLUMN taps_json TEXT NULL", "ALTER TABLE ig_monthly ADD COLUMN taps INT DEFAULT 0, ADD COLUMN taps_json TEXT NULL"] as $st) { try { db()->exec($st); } catch (Throwable $e) {} }
+    q("REPLACE INTO settings (k, v) VALUES ('schema_v', '8')");
+  }
 }
 
 // Listas de contas do Stract (vazias até a extração de contas rodar)

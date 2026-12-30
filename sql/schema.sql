@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS fb_monthly_placement (
 CREATE TABLE IF NOT EXISTS ig_monthly (
   ig_account_id VARCHAR(40) NOT NULL, month CHAR(7) NOT NULL,
   reach INT DEFAULT 0, views INT DEFAULT 0, interactions INT DEFAULT 0, likes INT DEFAULT 0, comments INT DEFAULT 0,
-  shares INT DEFAULT 0, saves INT DEFAULT 0, engaged INT DEFAULT 0, follows INT DEFAULT 0, unfollows INT DEFAULT 0, profile_views INT DEFAULT 0,
+  shares INT DEFAULT 0, saves INT DEFAULT 0, engaged INT DEFAULT 0, follows INT DEFAULT 0, unfollows INT DEFAULT 0, profile_views INT DEFAULT 0, taps INT DEFAULT 0, taps_json TEXT NULL,
   PRIMARY KEY (ig_account_id, month)
 ) DEFAULT CHARSET=utf8mb4;
 

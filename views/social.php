@@ -133,7 +133,7 @@ dialog .x{position:absolute;z-index:2;top:10px;right:10px;width:40px;height:40px
 .pf{display:grid;gap:10px;margin-top:6px}
 .pf .fstep{display:grid;grid-template-columns:10em minmax(0,1fr) 12em;gap:12px;align-items:center}
 .pf .bar{height:38px;border-radius:8px;background:var(--acc);display:flex;align-items:center;padding:0 12px;color:#fff;font:700 15px Outfit,sans-serif;white-space:nowrap;min-width:fit-content}
-.pf .fstep:nth-child(2) .bar{background:color-mix(in srgb,var(--acc) 70%,var(--gold))}.pf .fstep:nth-child(3) .bar{background:var(--gold);color:#111}
+.pf .fstep:nth-child(2) .bar{background:color-mix(in srgb,var(--acc) 70%,var(--gold))}.pf .fstep:nth-child(3) .bar{background:var(--gold);color:#111}.pf .fstep:nth-child(4) .bar{background:var(--acc2)}
 .pf .rate{font-size:13px;color:var(--mut);text-align:right}.pf .rate b{display:block;color:var(--ink);font-size:15px}
 @media(max-width:640px){.pf .fstep{grid-template-columns:minmax(0,1fr) 7em}.pf .lbl{grid-column:1/-1;margin-bottom:-6px;font-weight:600}}
 .flag{font-size:12px;font-weight:600;color:#a35a00;background:#fff3df;border-radius:99px;padding:2px 8px;white-space:nowrap}
@@ -266,7 +266,6 @@ function geral(){if(!SEL)return `<header class="band hero"><div class="wrap">${h
   <h1>${kil(X.reach)} contas alcançadas e saldo de ${sg(net)} seguidores</h1>
   <div class="kpis4">${kbx(kp)}</div>
  </div></header>
- ${goalsSec(X,posts,a,bp)}
  ${funnelSec(X,Y)}
  ${hi.length?`<section class="band"><div class="wrap"><h2>Destaques do período</h2><p class="lede">Os posts publicados de ${dmy(a)} a ${dmy(bp)} que mais se destacaram em cada critério.</p>
   <div class="hi">${hi.map(([l,p,t])=>`<button class="pcard" data-id="${esc(p.id)}">${thumbDiv(p)}<span class="body"><span class="lbl">${l}</span><span class="big">${t}</span><span class="cap">${esc(firstLine(p.cap))}</span></span></button>`).join('')}</div></div></section>`:''}
@@ -283,26 +282,21 @@ function wireGeral(){document.querySelectorAll('[data-per]').forEach(x=>x.addEve
  if(document.getElementById('fol'))folChart(document.getElementById('fol'),MK);
  const ev=document.getElementById('ev');if(ev)barsLine(ev,MK.map(k=>MS(k)+(k==LAST.slice(0,7)?'*':'')),MK.map(k=>MON[k].reach),MK.map(k=>MON[k].interactions),{...dark,tip:i=>`<b>${MC(MK[i])}</b><br>${n(MON[MK[i]].reach)} contas alcançadas<br>${n(MON[MK[i]].interactions)} interações<br>${n(MON[MK[i]].views)} visualizações`})}
 
-function goalsSec(X,posts,a,b){const R=posts.filter(p=>p.f=='reels'),N=days(a,b),byDay={};posts.forEach(p=>{const d=p.d.slice(0,10);byDay[d]=(byDay[d]||0)+1});
- const maxDay=Math.max(0,...Object.values(byDay)),perWeek=posts.length/(N/7),hk=avg(R,hook),rb=avg(posts,ofBase),sv=avg(posts,p=>p.saves),sh=avg(posts,p=>p.shares),cv=X.profile_views?X.follows/X.profile_views:null;
- const G=[["Hook médio dos Reels",pc(hk),`meta: ${pctf(GOALS.hook)} ou mais`,ok(hk,GOALS.hook)],["Alcance médio por post",rb!=null?pctf(rb)+' da base':'—',`meta: chegar a ${pctf(GOALS.reachBase)} da base (${n(base())})`,ok(rb,GOALS.reachBase)],
-  ["Salvamentos por post",sv!=null?sv.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—',`meta: ${GOALS.saves} ou mais`,ok(sv,GOALS.saves)],["Compartilhamentos por post",sh!=null?sh.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—',`meta: ${GOALS.shares} ou mais`,ok(sh,GOALS.shares)],
-  ["Visita ao perfil → seguidor",pc(cv),`meta: ${pctf(GOALS.conv)} ou mais`,ok(cv,GOALS.conv)],["Posts por semana",posts.length?perWeek.toLocaleString('pt-BR',{maximumFractionDigits:1}):'0',`meta: ${GOALS.perWeek} ou mais`,ok(perWeek,GOALS.perWeek)],
-  ["Máximo de posts no mesmo dia",n(maxDay),`meta: até ${GOALS.perDay}`,posts.length?ok(maxDay,GOALS.perDay,1):ok(null)]];
- const hits=G.filter(g=>g[3].includes('ok')).length,tot=G.filter(g=>!g[3].includes('na')).length;
- return `<section class="band alt"><div class="wrap"><h2>Metas do período</h2><p class="lede">${tot?`${hits} de ${tot} metas batidas.`:''} Metas de referência para perfil em crescimento; dá para ajustar. Alcance médio e salvamentos usam os posts publicados de ${dmy(a)} a ${dmy(b)}.</p>
-  <div class="goals">${G.map(g=>`<div class="goal"><div class="l">${g[0]}</div><div class="num">${g[1]}</div><div class="s">${g[2]}</div><div>${g[3]}</div></div>`).join('')}</div></div></section>`}
-function funnelSec(X,Y){if(!X.reach)return '';const v=X.profile_views,f=X.follows,r1=v/X.reach,r2=v?f/v:null,y2=Y&&Y.profile_views?Y.follows/Y.profile_views:null;
- const st=[['Contas alcançadas',X.reach,null,''],['Visitas ao perfil',v,r1,'dos alcançados visitaram o perfil'],['Novos seguidores',f,r2,'das visitas viraram seguidor']];
- return `<section class="band"><div class="wrap"><h2>Funil do perfil</h2><p class="lede">Quantos dos que viram o conteúdo foram ao perfil e quantos começaram a seguir.</p>
-  <div class="pf">${st.map(x=>`<div class="fstep"><span class="lbl">${x[0]}</span><div><div class="bar" style="width:${Math.max(6,Math.sqrt(x[1]/X.reach)*100)}%">${n(x[1])}</div></div><span class="rate">${x[2]!=null?`<b>${pc2(x[2])}</b>${x[3]}`:''}</span></div>`).join('')}</div>
-  ${r2!=null?`<p class="ins">${r2<GOALS.conv?`Só ${pc(r2)} de quem visita o perfil começa a seguir. O gargalo está no perfil (bio, fixados, destaques), não no alcance.`:`${pc(r2)} de quem visita o perfil começa a seguir.`}${y2!=null?` No período anterior eram ${pc(y2)}.`:''}</p>`:''}
+const BTN={EMAIL:'E-mail',CALL:'Ligar',DIRECTION:'Como chegar',TEXT:'Mensagem (WhatsApp/SMS)',BOOK_NOW:'Agendar',INSTANT_EXPERIENCE:'Experiência instantânea',CALL_TO_ACTION:'Botão de ação'};
+function funnelSec(X,Y){if(!X.reach)return '';const v=X.profile_views,f=X.follows,tp=X.taps,r1=v/X.reach,r2=v?f/v:null,y2=Y&&Y.profile_views?Y.follows/Y.profile_views:null,hasT=X.tapsBy!=null||tp>0;
+ const st=[['Contas alcançadas',X.reach,null,''],['Visitas ao perfil',v,r1,'dos alcançados visitaram o perfil'],['Novos seguidores',f,r2,'das visitas viraram seguidor']].concat(hasT?[['Cliques nos botões do perfil',tp,v?tp/v:null,'das visitas clicaram num botão']]:[]);
+ const by=X.tapsBy?Object.entries(X.tapsBy).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]):[];
+ return `<section class="band"><div class="wrap"><h2>Funil do perfil</h2><p class="lede">Quantos dos que viram o conteúdo foram ao perfil, quantos começaram a seguir e quantos clicaram nos botões de contato.</p>
+  <div class="pf">${st.map(x=>`<div class="fstep"><span class="lbl">${x[0]}</span><div><div class="bar" style="width:${Math.max(6,Math.sqrt((x[1]||0)/X.reach)*100)}%">${n(x[1])}</div></div><span class="rate">${x[2]!=null?`<b>${pc2(x[2])}</b>${x[3]}`:''}</span></div>`).join('')}</div>
+  ${by.length?`<p class="small" style="margin-top:10px"><b>Botões:</b> ${by.map(x=>`${BTN[x[0]]||esc(x[0])} ${n(x[1])}`).join(' · ')}</p>`:''}
+  ${r2!=null?`<p class="ins">${r2<.05?`Só ${pc(r2)} de quem visita o perfil começa a seguir. O gargalo está no perfil (bio, fixados, destaques), não no alcance.`:`${pc(r2)} de quem visita o perfil começa a seguir.`}${y2!=null?` No período anterior eram ${pc(y2)}.`:''}</p>`:''}
+  <p class="note2">O Instagram não informa os cliques no link da bio. Para medir, use um link com UTM na bio e acompanhe no Google Analytics.</p>
  </div></section>`}
 function monthTable(){const K=MK,med=[...K.map(k=>MON[k].reach)].sort((a,b)=>a-b)[Math.floor(K.length/2)]||0;let fol=PR.followers;const baseEnd={};
  [...K].reverse().forEach(k=>{baseEnd[k]=fol;fol-=MON[k].follows-MON[k].unfollows});
  const rows=K.map(k=>{const M=MON[k],ps=POSTS.filter(p=>p.d.slice(0,7)==k),pr=sum(ps,p=>p.reach),paid=M.reach>3*med&&M.reach>1000&&pr<.3*M.reach;
-  return `<tr><td>${MC(k)}${k==LAST.slice(0,7)?'*':''}</td><td>${ps.length}</td><td>${n(M.reach)}</td><td>${ps.length?n(pr/ps.length):'—'}</td><td>${baseEnd[k]?pctf(M.reach/baseEnd[k]):'—'}</td><td>${n(M.profile_views)}</td><td>${n(M.follows)}</td><td>${M.profile_views?pc(M.follows/M.profile_views):'—'}</td><td>${sg(M.follows-M.unfollows)}</td><td>${paid?'<span class="flag">⚠ possível anúncio</span>':''}</td></tr>`}).join('');
- return `<h3 style="margin-top:30px">Mês a mês</h3><div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th>Posts</th><th>Alcance da conta</th><th>Alcance médio por post</th><th>Alcance ÷ base</th><th>Visitas ao perfil</th><th>Novos seguidores</th><th>Visita → seguidor</th><th>Saldo</th><th>Sinal</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return `<tr><td>${MC(k)}${k==LAST.slice(0,7)?'*':''}</td><td>${ps.length}</td><td>${n(M.reach)}</td><td>${ps.length?n(pr/ps.length):'—'}</td><td>${baseEnd[k]?pctf(M.reach/baseEnd[k]):'—'}</td><td>${n(M.profile_views)}</td><td>${n(M.follows)}</td><td>${M.profile_views?pc(M.follows/M.profile_views):'—'}</td><td>${M.tapsBy!=null||M.taps?n(M.taps):'—'}</td><td>${sg(M.follows-M.unfollows)}</td><td>${paid?'<span class="flag">⚠ possível anúncio</span>':''}</td></tr>`}).join('');
+ return `<h3 style="margin-top:30px">Mês a mês</h3><div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th>Posts</th><th>Alcance da conta</th><th>Alcance médio por post</th><th>Alcance ÷ base</th><th>Visitas ao perfil</th><th>Novos seguidores</th><th>Visita → seguidor</th><th>Cliques nos botões</th><th>Saldo</th><th>Sinal</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note2">"Possível anúncio": o alcance da conta passou de 3 vezes o mês típico e os posts publicados no mês explicam menos de 30% dele. Para confirmar, é preciso cruzar com os anúncios. A base de cada mês é estimada a partir dos seguidores de hoje e dos saldos mensais.</p>`}
 
 /* ---------- Ritmo e horário ---------- */

@@ -16,11 +16,13 @@ function build_social(array $c): array {
   $MON = [];
   foreach (q('SELECT * FROM ig_monthly WHERE ig_account_id = ? AND month >= ? ORDER BY month', [$ig, $months[0]]) as $r) {
     if (!in_array($r['month'], $months, true)) continue;
-    $MON[$r['month']] = array_map('intval', array_intersect_key($r, array_flip(['reach', 'views', 'interactions', 'likes', 'comments', 'shares', 'saves', 'engaged', 'follows', 'unfollows', 'profile_views'])));
+    $MON[$r['month']] = array_map('intval', array_intersect_key($r, array_flip(['reach', 'views', 'interactions', 'likes', 'comments', 'shares', 'saves', 'engaged', 'follows', 'unfollows', 'profile_views', 'taps'])))
+      + ['tapsBy' => $r['taps_json'] ? json_decode((string)$r['taps_json'], true) : null];
   }
   $PER = [];
   foreach (q('SELECT * FROM ig_period WHERE ig_account_id = ?', [$ig]) as $r) {
-    $PER[$r['kind']] = ['since' => $r['since'], 'until' => $r['until']] + array_map('intval', array_intersect_key($r, array_flip(['reach', 'views', 'interactions', 'likes', 'comments', 'shares', 'saves', 'engaged', 'follows', 'unfollows', 'profile_views'])));
+    $PER[$r['kind']] = ['since' => $r['since'], 'until' => $r['until'], 'tapsBy' => $r['taps_json'] ? json_decode((string)$r['taps_json'], true) : null]
+      + array_map('intval', array_intersect_key($r, array_flip(['reach', 'views', 'interactions', 'likes', 'comments', 'shares', 'saves', 'engaged', 'follows', 'unfollows', 'profile_views', 'taps'])));
   }
 
   $POSTS = []; $STORIES = [];
