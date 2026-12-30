@@ -205,7 +205,6 @@ function plan_jobs(array $c, bool $full): array {
         if ($social) $J[] = ['t' => 'ig_m31_pv', 'm' => $m, 's' => $last, 'u' => $last, 'label' => "Instagram: visitas ao perfil no dia 31 de $nm"];
       }
       if ($social) $J[] = ['t' => 'ig_m_pv', 'm' => $m, 's' => $first, 'u' => $u, 'label' => "Instagram: visitas ao perfil em $nm", 'first' => true];
-      if ($social) $J[] = ['t' => 'ig_taps', 'm' => $m, 's' => $first, 'u' => min($last, $yday), 'label' => "Instagram: botões do perfil em $nm", 'soft' => true];
     }
     if ($social) {
       $p30 = [date('Y-m-d', strtotime($yday . ' -29 days')), $yday]; $p60 = [date('Y-m-d', strtotime($yday . ' -59 days')), date('Y-m-d', strtotime($yday . ' -30 days'))];
@@ -214,7 +213,6 @@ function plan_jobs(array $c, bool $full): array {
         $J[] = ['t' => 'ig_p_eng', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: contas engajadas, $l"];
         $J[] = ['t' => 'ig_p_fol', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: seguidores, $l"];
         $J[] = ['t' => 'ig_p_pv', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: visitas ao perfil, $l"];
-        $J[] = ['t' => 'ig_taps', 'k' => $kind, 's' => $r[0], 'u' => $r[1], 'label' => "Instagram: botões do perfil, $l", 'soft' => true];
       }
       $J[] = ['t' => 'ig_online', 's' => date('Y-m-d', strtotime($yday . ' -6 days')), 'u' => $yday, 'label' => 'Instagram: horários dos seguidores', 'soft' => true];
       foreach (['reached' => 'alcançado', 'engaged' => 'que engajou'] as $kind => $l) foreach (['age_gender' => 'idade e gênero', 'city' => 'cidades', 'country' => 'países'] as $dim => $dl)

@@ -284,19 +284,17 @@ function wireGeral(){document.querySelectorAll('[data-per]').forEach(x=>x.addEve
 
 const BTN={EMAIL:'E-mail',CALL:'Ligar',DIRECTION:'Como chegar',TEXT:'Mensagem (WhatsApp/SMS)',BOOK_NOW:'Agendar',INSTANT_EXPERIENCE:'Experiência instantânea',CALL_TO_ACTION:'Botão de ação'};
 function funnelSec(X,Y){if(!X.reach)return '';const v=X.profile_views,f=X.follows,tp=X.taps,r1=v/X.reach,r2=v?f/v:null,y2=Y&&Y.profile_views?Y.follows/Y.profile_views:null,hasT=X.tapsBy!=null||tp>0;
- const st=[['Contas alcançadas',X.reach,null,''],['Visitas ao perfil',v,r1,'dos alcançados visitaram o perfil'],['Novos seguidores',f,r2,'das visitas viraram seguidor']].concat(hasT?[['Cliques nos botões do perfil',tp,v?tp/v:null,'das visitas clicaram num botão']]:[]);
+ const st=[['Contas alcançadas',X.reach,null,''],['Visitas ao perfil',v,r1,'dos alcançados visitaram o perfil'],['Novos seguidores',f,r2,'das visitas viraram seguidor']];
  const by=X.tapsBy?Object.entries(X.tapsBy).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]):[];
- return `<section class="band"><div class="wrap"><h2>Funil do perfil</h2><p class="lede">Quantos dos que viram o conteúdo foram ao perfil, quantos começaram a seguir e quantos clicaram nos botões de contato.</p>
+ return `<section class="band"><div class="wrap"><h2>Funil do perfil</h2><p class="lede">Quantos dos que viram o conteúdo foram ao perfil e quantos começaram a seguir.</p>
   <div class="pf">${st.map(x=>`<div class="fstep"><span class="lbl">${x[0]}</span><div><div class="bar" style="width:${Math.max(6,Math.sqrt((x[1]||0)/X.reach)*100)}%">${n(x[1])}</div></div><span class="rate">${x[2]!=null?`<b>${pc2(x[2])}</b>${x[3]}`:''}</span></div>`).join('')}</div>
-  ${by.length?`<p class="small" style="margin-top:10px"><b>Botões:</b> ${by.map(x=>`${BTN[x[0]]||esc(x[0])} ${n(x[1])}`).join(' · ')}</p>`:''}
   ${r2!=null?`<p class="ins">${r2<.05?`Só ${pc(r2)} de quem visita o perfil começa a seguir. O gargalo está no perfil (bio, fixados, destaques), não no alcance.`:`${pc(r2)} de quem visita o perfil começa a seguir.`}${y2!=null?` No período anterior eram ${pc(y2)}.`:''}</p>`:''}
-  <p class="note2">O Instagram não informa os cliques no link da bio. Para medir, use um link com UTM na bio e acompanhe no Google Analytics.</p>
  </div></section>`}
 function monthTable(){const K=MK,med=[...K.map(k=>MON[k].reach)].sort((a,b)=>a-b)[Math.floor(K.length/2)]||0;let fol=PR.followers;const baseEnd={};
  [...K].reverse().forEach(k=>{baseEnd[k]=fol;fol-=MON[k].follows-MON[k].unfollows});
  const rows=K.map(k=>{const M=MON[k],ps=POSTS.filter(p=>p.d.slice(0,7)==k),pr=sum(ps,p=>p.reach),paid=M.reach>3*med&&M.reach>1000&&pr<.3*M.reach;
-  return `<tr><td>${MC(k)}${k==LAST.slice(0,7)?'*':''}</td><td>${ps.length}</td><td>${n(M.reach)}</td><td>${ps.length?n(pr/ps.length):'—'}</td><td>${baseEnd[k]?pctf(M.reach/baseEnd[k]):'—'}</td><td>${n(M.profile_views)}</td><td>${n(M.follows)}</td><td>${M.profile_views?pc(M.follows/M.profile_views):'—'}</td><td>${M.tapsBy!=null||M.taps?n(M.taps):'—'}</td><td>${sg(M.follows-M.unfollows)}</td><td>${paid?'<span class="flag">⚠ possível anúncio</span>':''}</td></tr>`}).join('');
- return `<h3 style="margin-top:30px">Mês a mês</h3><div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th>Posts</th><th>Alcance da conta</th><th>Alcance médio por post</th><th>Alcance ÷ base</th><th>Visitas ao perfil</th><th>Novos seguidores</th><th>Visita → seguidor</th><th>Cliques nos botões</th><th>Saldo</th><th>Sinal</th></tr></thead><tbody>${rows}</tbody></table></div>
+  return `<tr><td>${MC(k)}${k==LAST.slice(0,7)?'*':''}</td><td>${ps.length}</td><td>${n(M.reach)}</td><td>${ps.length?n(pr/ps.length):'—'}</td><td>${baseEnd[k]?pctf(M.reach/baseEnd[k]):'—'}</td><td>${n(M.profile_views)}</td><td>${n(M.follows)}</td><td>${M.profile_views?pc(M.follows/M.profile_views):'—'}</td><td>${sg(M.follows-M.unfollows)}</td><td>${paid?'<span class="flag">⚠ possível anúncio</span>':''}</td></tr>`}).join('');
+ return `<h3 style="margin-top:30px">Mês a mês</h3><div class="scroll"><table class="stack"><thead><tr><th>Mês</th><th>Posts</th><th>Alcance da conta</th><th>Alcance médio por post</th><th>Alcance ÷ base</th><th>Visitas ao perfil</th><th>Novos seguidores</th><th>Visita → seguidor</th><th>Saldo</th><th>Sinal</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note2">"Possível anúncio": o alcance da conta passou de 3 vezes o mês típico e os posts publicados no mês explicam menos de 30% dele. Para confirmar, é preciso cruzar com os anúncios. A base de cada mês é estimada a partir dos seguidores de hoje e dos saldos mensais.</p>`}
 
 /* ---------- Ritmo e horário ---------- */
