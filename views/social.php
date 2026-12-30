@@ -119,6 +119,16 @@ dialog::backdrop{background:rgba(10,12,30,.6)}
 .dlg .mg div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--mut)}.dlg .mg b{display:block;font:700 17px Outfit,sans-serif;color:var(--ink)}
 dialog .x{position:absolute;z-index:2;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;cursor:pointer}
 @media(max-width:640px){.dlg{grid-template-columns:minmax(0,1fr)}.dlg .thumb{min-height:0;height:auto;aspect-ratio:4/3}.dlg .mg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.best3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:640px){.best3{grid-template-columns:minmax(0,1fr)}}
+.bcard{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.bcard.first{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.bcard .l{font-size:13px;color:var(--mut)}.bcard .num{font:800 24px Outfit,sans-serif}.bcard .s{font-size:13px;color:var(--mut)}
+.hbars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:4px;align-items:end;height:220px;margin-top:10px;padding-bottom:22px;position:relative}
+.hc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.hb2{width:100%;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--acc) 45%,#fff)}.hc.top .hb2{background:var(--gold)}
+.hv{font-size:11px;font-weight:700;margin-bottom:3px;white-space:nowrap}.hl2{position:absolute;bottom:-20px;font-size:11px;color:var(--mut);white-space:nowrap}
+.hc.top .hl2{color:var(--ink);font-weight:700}
+@media(max-width:640px){.hbars{gap:2px;height:180px}.hv{display:none}.hl2{font-size:10px}.hl2:not(.m3){display:none}}
 .heat{display:grid;grid-template-columns:3.2em repeat(24,minmax(0,1fr));gap:2px;font-size:11px;color:var(--mut);margin-top:10px}
 .heat div{aspect-ratio:1;border-radius:3px}.heat .hl{aspect-ratio:auto;display:flex;align-items:center}
 .heat .hh{aspect-ratio:auto;text-align:center}
@@ -393,8 +403,9 @@ function publico(){const ag=(rows)=>{const o={},g={F:0,M:0,U:0};let t=0;rows.for
  const gsplit=(G,l)=>{const t=G.F+G.M+G.U||1;return `<h3 style="margin-top:18px">${l}</h3><div class="split"><div style="width:${G.F/t*100}%;background:var(--acc)">${G.F/t>.12?'Mulheres '+pc(G.F/t):''}</div><div style="width:${G.M/t*100}%;background:var(--acc2)">${G.M/t>.12?'Homens '+pc(G.M/t):''}</div><div style="flex:1;background:var(--line)"></div></div>`};
  const bars=(rows,col,tot)=>rows.map(c=>`<div class="hb"><span>${esc(c[0])}</span><div class="t"><div style="width:${c[1]/rows[0][1]*100}%;background:${col}"></div></div><span class="v"><b>${n(c[1])}</b>${tot?' · '+pc(c[1]/tot):''}</span></div>`).join('');
  // seguidores online (dia da semana × hora)
- const ON=D.ONLINE,omx=Math.max(...ON.map(r=>r[2]),1),grid={};ON.forEach(r=>grid[r[0]+'_'+r[1]]=r[2]);
- const byH=Array.from({length:24},(_,h)=>avg(ON.filter(r=>r[1]==h),r=>r[2])||0),bestH=byH.map((v,h)=>[h,v]).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]).sort((x,y)=>x-y);
+ const ON=D.ONLINE,byH=Array.from({length:24},(_,h)=>avg(ON.filter(r=>r[1]==h),r=>r[2])||0),hmx=Math.max(1,...byH);
+ const top3=byH.map((v,h)=>[h,v]).sort((x,y)=>y[1]-x[1]).slice(0,3),top3h=top3.map(x=>x[0]);
+ const wdays=[0,1,2,3,4,5,6].map(w=>{const r=ON.filter(x=>x[0]==w);return [w,r.length?avg(r,x=>x[2]):0,r.length]}).filter(x=>x[2]).sort((a,b)=>b[1]-a[1]);
  // desempenho dos posts por dia da semana e faixa de horário
  const PW=Array.from({length:7},(_,w)=>{const a=POSTS.filter(p=>toD(p.d.slice(0,10)).getUTCDay()==w);return [w,a.length,avg(a,p=>p.reach),avg(a,er)]}).filter(x=>x[1]);
  const SL=[['Madrugada (0h–6h)',0,6],['Manhã (6h–12h)',6,12],['Tarde (12h–18h)',12,18],['Noite (18h–24h)',18,24]].map(([l,a,b])=>{const x=POSTS.filter(p=>{const h=+p.d.slice(11,13);return h>=a&&h<b});return [l,x.length,avg(x,p=>p.reach),avg(x,er)]}).filter(x=>x[1]);
@@ -410,9 +421,13 @@ function publico(){const ag=(rows)=>{const o={},g={F:0,M:0,U:0};let t=0;rows.for
    ${AUD.followers.country.length?`<h3 style="margin-top:20px">Países dos seguidores</h3>${bars(AUD.followers.country,'var(--acc)',PR.followers)}`:''}</div>
  </div></div></section>
  <section class="band alt"><div class="wrap"><h2>Melhor horário para postar</h2>
-  ${ON.length?`<p class="lede">Quantos seguidores costumam estar online em cada dia e hora (média dos últimos dias, horário de Brasília). Os horários com mais gente online são <b>${bestH.map(h=>h+'h').join(', ')}</b>.</p>
-  <div class="heat" role="img" aria-label="Mapa de seguidores online por dia e hora"><span></span>${Array.from({length:24},(_,h)=>`<span class="hh">${h%3==0?h:''}</span>`).join('')}
-   ${[1,2,3,4,5,6,0].map(w=>`<span class="hl">${WD[w]}</span>`+Array.from({length:24},(_,h)=>{const v=grid[w+'_'+h];return `<div title="${WD[w]} ${h}h: ${v==null?'sem dado':n(v)+' online'}" style="background:${v==null?'var(--line)':`color-mix(in srgb,var(--acc) ${Math.round(12+v/omx*88)}%,#fff)`}"></div>`}).join('')).join('')}</div>`:'<p class="note">Os horários dos seguidores aparecem depois da primeira atualização.</p>'}
+  ${ON.length?`<p class="lede">Média de seguidores online em cada hora, nos dias que o Instagram informou (horário de Brasília).</p>
+  <div class="best3">${top3.map((x,i)=>`<div class="bcard${i==0?' first':''}"><div class="l">${i+1}º melhor horário</div><div class="num">${x[0]}h às ${x[0]+1}h</div><div class="s">${n(x[1])} seguidores online em média${PR.followers?' · '+pc(x[1]/PR.followers)+' da base':''}</div></div>`).join('')}</div>
+  <h3 style="margin-top:26px">Seguidores online por hora</h3>
+  <div class="hbars" role="img" aria-label="Seguidores online por hora">${byH.map((v,h)=>`<div class="hc${top3h.includes(h)?' top':''}" title="${h}h: ${n(v)} online em média"><span class="hv">${top3h.includes(h)?kil(v):''}</span><span class="hb2" style="height:${Math.max(2,v/hmx*100)}%"></span><span class="hl2${h%3==0?' m3':''}">${h%3==0||top3h.includes(h)?h+'h':''}</span></div>`).join('')}</div>
+  <h3 style="margin-top:26px">Dias da semana</h3><p class="small" style="margin:-4px 0 10px">Média de seguidores online por hora em cada dia.</p>
+  ${wdays.map((x,i)=>`<div class="hb"><span>${WDL[x[0]][0].toUpperCase()+WDL[x[0]].slice(1)}</span><div class="t"><div style="width:${x[1]/wdays[0][1]*100}%;${i==0?'background:var(--gold)':''}"></div></div><span class="v"><b>${n(x[1])}</b>${x[2]<20?` <span class="small">(${x[2]}h com dado)</span>`:''}</span></div>`).join('')}
+  <p class="ins">Melhor janela: <b>${top3h.slice().sort((a,b)=>a-b).map(h=>h+'h').join(', ')}</b>${wdays.length?`, com <b>${WDL[wdays[0][0]]}</b> como o dia de mais gente online`:''}. Veja na aba <a href="#ritmo">Ritmo e horário</a> se os posts estão saindo nesses horários.</p>`:'<p class="note">Os horários dos seguidores aparecem depois da primeira atualização.</p>'}
   ${PW.length?`<div class="duo" style="margin-top:28px"><div><h3>Resultado dos posts por dia da semana</h3><div class="scroll"><table><thead><tr><th>Dia</th><th>Posts</th><th>Alcance médio</th><th>Engaj. médio</th></tr></thead><tbody>${PW.map(r=>`<tr><td>${WDL[r[0]]}</td><td>${r[1]}</td><td>${n(r[2])}</td><td>${pc2(r[3])}</td></tr>`).join('')}</tbody></table></div>${bw?`<p class="note2">Os posts de <b>${WDL[bw[0]]}</b> tiveram o maior alcance médio.</p>`:''}</div>
    <div><h3>Resultado dos posts por horário</h3><div class="scroll"><table><thead><tr><th>Horário</th><th>Posts</th><th>Alcance médio</th><th>Engaj. médio</th></tr></thead><tbody>${SL.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${n(r[2])}</td><td>${pc2(r[3])}</td></tr>`).join('')}</tbody></table></div></div></div>`:''}
  </div></section>`}
